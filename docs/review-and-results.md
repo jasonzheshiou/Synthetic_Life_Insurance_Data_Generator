@@ -391,3 +391,60 @@ experience ui --dry-run                 # prints the streamlit command
 
 Report artifacts (this run): [`../artifacts/report/`](../artifacts/report/)
 (8 PNG charts + `summary.json` + per-benefit A/E cell CSVs).
+
+---
+
+## 9. 2026 refactor (code reuse & standards pass)
+
+Post-rebuild review pass (`docs/review-and-results.md` §9 was written during the
+refactor; the changes below were verified with `make lint typecheck test` plus
+`python scripts/run_scenario_verification.py`):
+
+### Dead code removed
+- `simulation/rates.base_rate_per_1000` (unused wrapper).
+- `io/storage._FRAMES` dict values (only the attribute names were ever read;
+  now a plain tuple).
+- `claims._apply_termination` `months_paid` no-op branch (both arms identical).
+- `analysis/ae._compute_one` unused `base_cell` recomputation.
+- `analysis/expected.expected_counts_by_cell` pass-through wrapper (callers now
+  import `simulation.benchmarks.expected_counts` directly).
+
+### Data-contract fix
+- **CI diagnosis mix** is now its own ported table (`CI_DIAGNOSIS_MIX_RAW`,
+  from the original `CI_DIAGNOSIS_CATEGORIES`: Cancer 0.48 / Cardiovascular
+  0.22 / Neurological 0.08 / Injury/Accident 0.07 / Other 0.15) instead of
+  reusing the TPD mix. CI claims previously carried TPD's
+  musculoskeletal/mental-health mix.
+
+### Deduplication (one source of truth each)
+- `simulation/grid.py::PolicyYearGrid` — the (policy x study-year) in-force
+  grid is built once per benefit and shared by claims generation, base cell
+  expectations (both layers), benchmark tables, and A/E.
+- `DEFAULT_ACTUARIAL_ASSUMPTIONS` is derived from `DEFAULT_BASE_RATES` via
+  `actuarial_from_base` — the two layers' defaults can no longer drift apart.
+- `OccupationSpec.to_multipliers()` — one place builds the per-benefit
+  occupation multiplier map (used by Layer A and `actuarial_from_base`).
+- `domain/config_io.py` — shared YAML/JSON `load_mapping` / `dump_mapping` /
+  `stringify` used by assumptions/rates IO and the preset loader.
+- `DataStore.CLAIM_FRAME_ATTRS` — the single benefit->attribute mapping;
+  `ui/store.claims_frames` now delegates to `DataStore.claims`.
+- Per-cell expected counts computed ONCE per run and reused by the benchmark
+  tables and the A/E analysis (halves the heavy grid math at full scale).
+- UI: `summary_frame` / `lapse_outcomes` shared helpers; the four segment
+  editors collapse onto one `_segment_editor` skeleton; `run_generation`
+  reused by the reports page.
+
+### Hygiene / tooling
+- Initial git commit; the 10 root `_*.py` scratch scripts removed
+  (`_snapshot.py` -> `scripts/snapshot_fixture.py`, `make snapshot`).
+- CI: triggers on `main`/`master`, pip cache, explicit `pytest -m verification`.
+- mypy `python_version = "3.12"` (current numpy stubs require 3.12+ syntax).
+- ruff: added `C4`, `T20`, `PERF`, `PT` rule sets + isort `known-first-party`.
+- `Makefile`: `clean` keeps generated artifacts; `clean-all` removes them.
+
+### New layer-contract tests
+- `test_controls_never_touch_expected` — drift/shock/volatility change actuals
+  only; every cell's expected count is identical to the baseline run.
+- `test_sync_restores_baseline_ae_after_base_tweak` — the documented "one-off
+  re-anchor" (Layer B := Layer A) restores A/E to ~1 without touching actuals.
+- `test_ci_diagnosis_mix_matches_original_weights` — pins the ported CI mix.
