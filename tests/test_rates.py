@@ -6,6 +6,7 @@ from datetime import date
 
 import pytest
 
+from conftest import ae_tolerance
 from experience.analysis.ae import overall_ae
 from experience.analysis.termination import overall_termination_ae
 from experience.application.orchestrator import run_pipeline
@@ -206,10 +207,13 @@ def test_sync_restores_baseline_ae_after_base_tweak(small_assumptions: Assumptio
         }
     )
     drifted = run_pipeline(tweaked)
-    assert overall_ae(drifted.ae[BenefitType.DEATH]) != pytest.approx(1.0, abs=1e-3)
+    # Uncalibrated Layer B (original rates) no longer matches the tweaked
+    # Layer A, so overall A/E sits far from 1 — well beyond the noise band.
+    assert overall_ae(drifted.ae[BenefitType.DEATH]) != pytest.approx(1.0, abs=0.5)
 
     synced = sync_actuarial_to_base(tweaked)
     restored = run_pipeline(synced)
-    assert overall_ae(restored.ae[BenefitType.DEATH]) == pytest.approx(1.0, abs=1e-6)
+    tol = ae_tolerance(tweaked.targets[BenefitType.DEATH])
+    assert overall_ae(restored.ae[BenefitType.DEATH]) == pytest.approx(1.0, abs=tol)
     # Actuals are generated from Layer A only -> identical to the drifted run.
     assert restored.store.claims(BenefitType.DEATH).equals(drifted.store.claims(BenefitType.DEATH))

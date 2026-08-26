@@ -15,6 +15,7 @@ import pandas as pd
 import pytest
 from pydantic import ValidationError
 
+from conftest import ae_tolerance
 from experience.analysis.ae import overall_ae
 from experience.application.orchestrator import run_pipeline
 from experience.assumptions.model import Assumptions
@@ -153,7 +154,8 @@ def test_lapsed_exposure_le_no_lapse(small_assumptions: Assumptions) -> None:
 def test_ae_with_lapse_still_one(medium_assumptions: Assumptions) -> None:
     result = run_pipeline(medium_assumptions)
     for b in BenefitType:
-        assert overall_ae(result.ae[b]) == pytest.approx(1.0, abs=1e-6), f"{b.value} A/E != 1"
+        tol = ae_tolerance(medium_assumptions.targets[b])
+        assert overall_ae(result.ae[b]) == pytest.approx(1.0, abs=tol), f"{b.value} A/E != 1"
 
 
 # ---------------------------------------------------------------------------

@@ -118,7 +118,10 @@ def main() -> int:
     #    lighter than the generation basis, calibration OFF so A/E visibly
     #    deviates from 1.0 (the investigation use case).
     base = Assumptions().actuarial_assumptions
-    lighter_death = {age: round(rate * 0.9, 6) for age, rate in base.expected_incidence_age_tables[BenefitType.DEATH].items()}
+    lighter_death = {
+        age: round(rate * 0.9, 6)
+        for age, rate in base.expected_incidence_age_tables[BenefitType.DEATH].items()
+    }
     layer_b = ActuarialAssumptions(
         expected_incidence_age_tables={
             b: dict(t) if b is not BenefitType.DEATH else lighter_death

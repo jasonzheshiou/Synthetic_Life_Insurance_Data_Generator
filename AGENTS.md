@@ -4,11 +4,11 @@
 Rebuilt (pure-Python) life-insurance claims experience generator with A/E
 analysis. Architecture: typed `Assumptions` (pydantic), two independent rate
 layers — Layer A `BaseRates` drives ACTUALS, Layer B `ActuarialAssumptions`
-drives EXPECTED (defaults derived from Layer A, so baseline A/E ~= 1 by
-construction) — date-bounded controls (drift/volatility/shocks/ip_recovery)
-that touch actuals only, benefit-level lapse model, single RNG stream
-(seed 42), explicit benefit registry, typed error hierarchy, headless A/E
-reporting, and a thin Streamlit wrapper.
+drives EXPECTED (defaults derived from Layer A, so baseline A/E ~= 1 within
+Poisson sampling noise, ~1/sqrt(target)) — date-bounded controls
+(drift/volatility/shocks/ip_recovery) that touch actuals only, benefit-level
+lapse model, single RNG stream (seed 42), explicit benefit registry, typed
+error hierarchy, headless A/E reporting, and a thin Streamlit wrapper.
 
 ## SOURCE OF TRUTH
 - Original project: `D:\PythonProjects\Bazaar\Working\GitHub_Projects\Life_Insurance_data_generator`
@@ -17,7 +17,7 @@ reporting, and a thin Streamlit wrapper.
 
 ## REBUILD CONTRACT
 - `HANDOVER.md`/`REMAINING-WORK.md` are the rebuild specs; `docs/review-and-results.md` documents the porting decisions and the 2026 refactor.
-- Goals: new pure-Python architecture; core has **zero** Streamlit/Plotly imports; typed `Assumptions` config (no string-keyed controls); deterministic (seed=42); A/E ≈ 1.0 by construction; Streamlit UI is a later thin wrapper.
+- Goals: new pure-Python architecture; core has **zero** Streamlit/Plotly imports; typed `Assumptions` config (no string-keyed controls); deterministic (seed=42); baseline A/E ≈ 1.0 within Poisson sampling noise; Streamlit UI is a later thin wrapper.
 - Never copy the original's string-keyed trend controls, importlib auto-discovery, duplicate generators, or `return pd.DataFrame()` error handling.
 - Layer contract (enforced by tests): Layer B changes affect EXPECTED only; Layer A + knobs affect ACTUALS only; controls never leak into the expected basis.
 

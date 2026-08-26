@@ -4,13 +4,16 @@ Design (A/E ~= 1 by construction, HANDOVER.md §6c/§9a):
 
 - For each benefit, every in-force policy-year cell carries a base expected
   count ``lambda_det`` from the static rate tables (no controls).
-- Generation samples exactly ``targets[benefit]`` cells with replacement,
-  probability proportional to ``lambda_noise = lambda_det * multiplier``,
-  where ``multiplier`` includes drift + shocks + per-year volatility noise.
+- Generation draws a **Poisson total** ``~ Poisson(targets[benefit])`` — the
+  natural sampling noise of a real experience study — then samples that many
+  cells with replacement, probability proportional to
+  ``lambda_noise = lambda_det * multiplier``, where ``multiplier`` includes
+  drift + shocks + per-year volatility noise.
 - The expected basis used for A/E is ``target * lambda_det / sum(lambda_det)``
   (base tables only). At the baseline (no controls) generation and expected
-  are proportional to the same weights, so A/E ~= 1 by construction; any
-  control shifts actuals relative to that fixed expectation inside its window.
+  are proportional to the same weights, so A/E ~= 1 within Poisson noise
+  (~1/sqrt(target)); any control shifts actuals relative to that fixed
+  expectation inside its window.
 
 IP claims additionally simulate month-by-month termination (recovery/return to
 work) using the recovery rate curves, scaled by the IP recovery control. Death,
@@ -103,13 +106,20 @@ def generate_claims(
     if not np.isfinite(total) or total <= 0:
         raise SimulationError(f"Degenerate claim weights for {benefit.value}")
     probs = lambda_noise / total
-    chosen = rng.choice(len(lambda_noise), size=target, p=probs)
+
+    # Poisson total: the baseline overall A/E carries natural sampling noise
+    # (~1/sqrt(target)) instead of being pinned to exactly 1.0. One draw per
+    # benefit, in fixed enum order (determinism contract).
+    n_claims = int(rng.poisson(target))
+    if n_claims <= 0:
+        return _empty_claims(benefit)
+    chosen = rng.choice(len(lambda_noise), size=n_claims, p=probs)
 
     pol_idx = cell_policy[chosen]
     yr_idx = cell_year[chosen]
 
     # --- onset dates within the in-force window of each chosen year --------
-    u = rng.random(target)
+    u = rng.random(n_claims)
     win_start = np.maximum(issue[pol_idx], year_starts[yr_idx])
     win_end = np.minimum(expiry[pol_idx], year_ends[yr_idx])
     lo_days = (win_end - win_start).astype("timedelta64[D]").astype(np.int64)
@@ -123,11 +133,11 @@ def generate_claims(
     claim_occs = occs[pol_idx]
 
     # --- outcomes -----------------------------------------------------------
-    outcomes = _draw_outcomes(CLAIM_OUTCOMES[benefit], rng, target)
+    outcomes = _draw_outcomes(CLAIM_OUTCOMES[benefit], rng, n_claims)
 
     df = pd.DataFrame(
         {
-            "claim_id": [make_claim_id(benefit, i + 1) for i in range(target)],
+            "claim_id": [make_claim_id(benefit, i + 1) for i in range(n_claims)],
             "policy_id": exposure["policy_id"].to_numpy()[pol_idx],
             "claim_onset_date": _to_dates(onsets),
             "attained_age_at_onset": attained_age,
@@ -142,27 +152,27 @@ def generate_claims(
         df["decline_reason"] = _decline_reasons(DECLINE_REASONS_DEATH_CI, outcomes, rng)
     elif benefit is BenefitType.CI:
         df["ci_sum_insured"] = exposure["ci_sum_insured"].to_numpy()[pol_idx]
-        cats, specifics = _diagnoses(benefit, target, assumptions.base_rates, rng)
+        cats, specifics = _diagnoses(benefit, n_claims, assumptions.base_rates, rng)
         df["primary_diagnosis_category"] = cats
         df["specific_diagnosis"] = specifics
         df["decline_reason"] = _decline_reasons(DECLINE_REASONS_DEATH_CI, outcomes, rng)
     elif benefit is BenefitType.TPD:
         df["tpd_sum_insured"] = exposure["tpd_sum_insured"].to_numpy()[pol_idx]
-        cats, specifics = _diagnoses(benefit, target, assumptions.base_rates, rng)
+        cats, specifics = _diagnoses(benefit, n_claims, assumptions.base_rates, rng)
         df["primary_diagnosis_category"] = cats
         df["specific_diagnosis"] = specifics
         df["decline_reason"] = _decline_reasons(DECLINE_REASONS_TPD_IP, outcomes, rng)
-        df["tpd_waiting_period"] = rng.choice(WAITING_PERIODS_TPD, size=target)
-        df["tpd_benefit_period"] = rng.choice(BENEFIT_PERIODS_TPD, size=target)
-        df["tpd_definition"] = rng.choice(TPD_DEFINITIONS, size=target)
+        df["tpd_waiting_period"] = rng.choice(WAITING_PERIODS_TPD, size=n_claims)
+        df["tpd_benefit_period"] = rng.choice(BENEFIT_PERIODS_TPD, size=n_claims)
+        df["tpd_definition"] = rng.choice(TPD_DEFINITIONS, size=n_claims)
     else:  # IP
         df["ip_monthly_benefit"] = exposure["ip_monthly_benefit"].to_numpy()[pol_idx]
-        cats, specifics = _diagnoses(benefit, target, assumptions.base_rates, rng)
+        cats, specifics = _diagnoses(benefit, n_claims, assumptions.base_rates, rng)
         df["primary_diagnosis_category"] = cats
         df["specific_diagnosis"] = specifics
         df["decline_reason"] = _decline_reasons(DECLINE_REASONS_TPD_IP, outcomes, rng)
-        df["ip_waiting_period"] = rng.choice(WAITING_PERIODS_IP, size=target)
-        df["ip_benefit_period"] = rng.choice(BENEFIT_PERIODS_IP, size=target)
+        df["ip_waiting_period"] = rng.choice(WAITING_PERIODS_IP, size=n_claims)
+        df["ip_benefit_period"] = rng.choice(BENEFIT_PERIODS_IP, size=n_claims)
         _apply_termination(df, cats, onsets, assumptions, rng)
 
     return df

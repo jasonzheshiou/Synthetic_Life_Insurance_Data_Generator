@@ -1,10 +1,11 @@
-"""Analysis tests: baseline A/E ~= 1 by construction, auto-calibrate basis."""
+"""Analysis tests: baseline A/E ~= 1 within Poisson noise, auto-calibrate basis."""
 
 from __future__ import annotations
 
 import numpy as np
 import pytest
 
+from conftest import ae_tolerance
 from experience.analysis.ae import overall_ae
 from experience.application.orchestrator import run_pipeline
 from experience.assumptions.controls import ShockSegment
@@ -17,8 +18,10 @@ def test_baseline_overall_ae_is_one(small_assumptions: Assumptions) -> None:
     for benefit in BenefitType:
         table = result.ae[benefit]
         assert not table.empty
-        # totals match by construction (actual total == target == expected total)
-        assert overall_ae(table) == pytest.approx(1.0, abs=1e-9)
+        # Total actuals ~ Poisson(target) against a target-calibrated expected,
+        # so overall A/E sits within the 5-sigma sampling-noise band of 1.0.
+        tol = ae_tolerance(small_assumptions.targets[benefit])
+        assert overall_ae(table) == pytest.approx(1.0, abs=tol)
 
 
 def test_baseline_banded_ae_near_one(medium_assumptions: Assumptions) -> None:
@@ -115,7 +118,8 @@ def test_recovery_control_visible_in_termination_ae(small_assumptions: Assumptio
     assert overall_termination_ae(mh) > 1.5
     assert overall_termination_ae(others) == pytest.approx(1.0, abs=0.3)
     # incidence A/E is deliberately unaffected by termination controls
-    assert overall_ae(ctrl.ae[BenefitType.IP]) == pytest.approx(1.0, abs=1e-9)
+    tol = ae_tolerance(small_assumptions.targets[BenefitType.IP])
+    assert overall_ae(ctrl.ae[BenefitType.IP]) == pytest.approx(1.0, abs=tol)
 
 
 def test_neutral_recovery_segment_is_noop(small_assumptions: Assumptions) -> None:

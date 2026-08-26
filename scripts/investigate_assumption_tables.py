@@ -289,14 +289,14 @@ def section5_ip_recovery(base: BaseRates, act: ActuarialAssumptions, results: li
     )
 
     # Only IP carries termination/recovery; Death/CI/TPD have no recovery curves.
-    for benefit in (BenefitType.DEATH, BenefitType.CI, BenefitType.TPD):
-        results.append(
-            check(
-                f"no_termination_for_{benefit.value.lower()}",
-                benefit not in act.assumed_recovery_curves,
-                f"{benefit.value} has no assumed recovery curves (no termination model)",
-            )
+    results.extend(
+        check(
+            f"no_termination_for_{benefit.value.lower()}",
+            benefit not in act.assumed_recovery_curves,
+            f"{benefit.value} has no assumed recovery curves (no termination model)",
         )
+        for benefit in (BenefitType.DEATH, BenefitType.CI, BenefitType.TPD)
+    )
 
 
 def section6_layer_equality(

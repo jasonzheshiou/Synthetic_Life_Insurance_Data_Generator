@@ -8,8 +8,9 @@ date-bounded controls (drift, volatility, shocks, IP recovery).
 **Core guarantees**
 
 - **Deterministic**: same seed ⇒ bit-identical output, every run.
-- **A/E ≈ 1.0 by construction** at baseline; controls produce observable
-  deviations *inside their date windows only*.
+- **A/E ≈ 1.0 at baseline**: overall A/E carries natural Poisson sampling
+  noise (~1/√target, e.g. ±1.4% at 5,000 Death claims); controls produce
+  observable deviations *inside their date windows only*.
 - **Typed configuration**: one `Assumptions` model — no string-keyed controls.
 - **Pure core**: zero Streamlit/Plotly imports in the library itself.
 
@@ -48,15 +49,17 @@ experience validate --store data/run2     # check column contracts (non-zero exi
   "n_policies": 250000,
   "fingerprint": "9c1a…",
   "benefits": {
-    "Death": {"claims": 5000, "overall_ae": 1.0},
-    "CI":    {"claims": 12000, "overall_ae": 1.0},
-    "TPD":   {"claims": 8000, "overall_ae": 1.0},
-    "IP":    {"claims": 15000, "overall_ae": 1.0, "overall_termination_ae": 1.011}
+    "Death": {"claims": 4987, "overall_ae": 0.997},
+    "CI":    {"claims": 12054, "overall_ae": 1.005},
+    "TPD":   {"claims": 7993, "overall_ae": 0.999},
+    "IP":    {"claims": 15102, "overall_ae": 1.007, "overall_termination_ae": 1.011}
   }
 }
 ```
 
-`overall_ae` is the **incidence** A/E (new-claim counts vs base rates); IP has an
+`overall_ae` is the **incidence** A/E (new-claim counts vs base rates). Claim
+counts are drawn from a Poisson distribution around the target, so the printed
+counts and A/E values vary run to run (same seed ⇒ same values); IP has an
 additional `overall_termination_ae` — observed monthly recovery/return-to-work
 experience vs the assumed recovery-rate curves (see §8.3). Death, CI and TPD are
 single-event benefits and carry no termination measure.

@@ -59,6 +59,8 @@ known-first-party = ["experience"]
 "src/experience/ui/main.py" = ["E402"]
 # The CLI's job is printing to stdout; T201 (print) is its interface.
 "src/experience/application/cli.py" = ["T201"]
+# Standalone dev/verification scripts likewise report via print.
+"scripts/*.py" = ["T201"]
 
 [tool.mypy]
 python_version = "3.12"

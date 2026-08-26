@@ -7,8 +7,8 @@ from the original project: same rate tables and numbers, new architecture.
 ## Core properties
 
 - **Deterministic**: fixed seed (default 42) ⇒ identical output, every run.
-- **A/E ≈ 1.0 by construction** at the baseline; user controls produce
-  observable deviations inside their date windows.
+- **A/E ≈ 1.0 at the baseline** (within Poisson sampling noise ~1/√target);
+  user controls produce observable deviations inside their date windows.
 - **Typed configuration**: no string-keyed controls; one `Assumptions` model.
 - **Pure core**: zero Streamlit/Plotly imports in `src/experience/`.
 

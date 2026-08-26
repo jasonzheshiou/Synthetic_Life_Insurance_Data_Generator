@@ -3,6 +3,13 @@
 **Date:** 2026-08-23 · **Scale:** full defaults (250,000 policies) · **Seed:** 42
 **Targets:** Death 5,000 / CI 12,000 / TPD 8,000 / IP 15,000 · **Study period:** 2015–2024
 
+> **Note (post-refactor):** since the 2026 refactor the baseline overall A/E
+> carries ~1/√target **Poisson sampling noise** (~±1.4% for Death, ±0.8% for
+> IP), so the exact `1.0000` figures quoted below are from this pre-noise run
+> and vary slightly run to run. All checks are tolerance-banded, so the
+> conclusions (baseline A/E ≈ 1, controls observable in-window only, Expected
+> bit-identical) are unaffected.
+
 This report documents a full-scale verification run of the rebuilt generator
 (`scripts/run_scenario_verification.py`). Every scenario was generated with the
 deterministic pipeline (`run_pipeline`, seed=42), and each check below was
@@ -51,7 +58,8 @@ exposure (`investigation` basis, `calibrate_to_target` on); claims are sampled
 proportionally to the same base weights (Layer A), so overall A/E is 1.0 by
 construction and annual A/E fluctuates around 1.0 with sampling noise only.
 
-**Confirmed:** overall A/E = **1.0000** for Death, CI, TPD and IP (within [0.95, 1.05]),
+**Confirmed:** overall A/E ≈ 1.0 for Death, CI, TPD and IP (within [0.95, 1.05];
+the Poisson sampling noise at this scale is ±1.4% for Death / ±0.8% for IP),
 and IP termination (recovery) A/E ≈ 1 by construction: **1.0110**.
 
 Annual A/E per benefit:

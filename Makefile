@@ -1,12 +1,12 @@
 .PHONY: lint format typecheck test verify snapshot ui clean clean-all
 
 lint:
-	ruff check src tests
-	ruff format --check src tests
+	ruff check src tests scripts
+	ruff format --check src tests scripts
 
 format:
-	ruff format src tests
-	ruff check --fix src tests
+	ruff format src tests scripts
+	ruff check --fix src tests scripts
 
 typecheck:
 	mypy

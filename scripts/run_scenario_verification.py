@@ -20,6 +20,7 @@ Exit code 0 iff all checks pass.
 from __future__ import annotations
 
 import json
+import math
 import sys
 from datetime import date
 from pathlib import Path
@@ -247,10 +248,17 @@ def check_volatility(result: PipelineResult, baseline: PipelineResult) -> list[C
     add_expected_check(checks, result, baseline, "volatility")
 
     c = Check("volatility_mean_unchanged")
-    if int(ip_now.sum()) == int(ip_base.sum()):
-        c.ok(f"total IP claims unchanged ({int(ip_now.sum())} in both runs)")
+    base_total = int(ip_base.sum())
+    # Totals are ~Poisson(target) in each run, so allow the sampling-noise
+    # band (5 sigma of the baseline total) instead of exact equality.
+    tol = 5 * math.sqrt(max(base_total, 1.0))
+    if abs(int(ip_now.sum()) - base_total) <= tol:
+        c.ok(f"total IP claims unchanged within noise ({int(ip_now.sum())} vs {base_total})")
     else:
-        c.fail(f"IP totals differ: {int(ip_now.sum())} vs {int(ip_base.sum())}")
+        c.fail(
+            f"IP totals differ beyond Poisson noise: {int(ip_now.sum())} vs {base_total} "
+            f"(band {tol:.0f})"
+        )
     checks.append(c)
 
     c = Check("volatility_year_variance_increased")

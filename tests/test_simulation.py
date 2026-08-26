@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from datetime import date
 
 import numpy as np
@@ -135,8 +136,13 @@ def test_drift_shifts_ci_trend_in_window(small_assumptions: Assumptions) -> None
     ae = r_drift.ae[BenefitType.CI]
     window = ae[(ae["Year"] >= 2019)]
     outside = ae[(ae["Year"] < 2019)]
-    # drift raises A/E inside its window...
-    assert float(window["Actual"].sum() / window["Expected"].sum()) > 1.05
+    # Drift pulls actuals INTO the window: the actual share of the window
+    # exceeds the control-free expected share. Comparing shares (not A/E)
+    # keeps the check robust to the Poisson total noise at small test scale.
+    total = float(ae["Actual"].sum())
+    expected_total = float(ae["Expected"].sum())
+    assert window["Actual"].sum() / total > window["Expected"].sum() / expected_total
+    assert outside["Actual"].sum() / total < outside["Expected"].sum() / expected_total
     # ...and, with a fixed claim target, shifts mass out of the rest of the period
     assert float(outside["Actual"].sum() / outside["Expected"].sum()) < 0.95
 
@@ -182,8 +188,11 @@ def test_volatility_increases_year_variance_not_mean(small_assumptions: Assumpti
         return float(stacked.std(axis=0).mean() / max(stacked.mean(axis=0).mean(), 1e-9))
 
     assert cv(noisy_runs) > cv(base_runs) * 1.5
-    # mean level unchanged within sampling noise
-    assert abs(np.array(noisy_runs).mean() - np.array(base_runs).mean()) < 0.25
+    # mean level unchanged within Poisson sampling noise: per-run yearly mean
+    # carries ~sqrt(target)/10 noise, so allow a 3-sigma band on the difference.
+    target = small_assumptions.targets[BenefitType.IP]
+    mean_diff = abs(np.array(noisy_runs).mean() - np.array(base_runs).mean())
+    assert mean_diff < 3 * math.sqrt(target) / 10
 
 
 def test_ip_recovery_multiplier_shortens_durations(small_assumptions: Assumptions) -> None:

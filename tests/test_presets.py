@@ -5,6 +5,7 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
+from conftest import ae_tolerance
 from experience import (
     Assumptions,
     BenefitType,
@@ -64,7 +65,8 @@ def test_standard_mortality_shifts_death_ae_above_one() -> None:
 
     base_ae = overall_ae(base_run.ae[BenefitType.DEATH])
     preset_ae = overall_ae(preset_run.ae[BenefitType.DEATH])
-    assert base_ae == pytest.approx(1.0, abs=1e-6)
+    tol = ae_tolerance(SMALL_TARGETS[BenefitType.DEATH])
+    assert base_ae == pytest.approx(1.0, abs=tol)
     assert preset_ae > 1.05
 
 

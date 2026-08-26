@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 import pandas as pd
 import pytest
 
@@ -103,4 +105,10 @@ def test_cli_generate_end_to_end(tmp_path, capsys: pytest.CaptureFixture[str]) -
     loaded = load_store(out_dir)
     assert len(loaded.exposure) == 300
     for benefit in BenefitType:
-        assert len(loaded.claims(benefit)) == a.targets[benefit]
+        # Actual counts follow ~Poisson(target) (sampling noise), so allow a
+        # generous band around the target rather than an exact match.
+        n = len(loaded.claims(benefit))
+        target = a.targets[benefit]
+        assert abs(n - target) <= 5 * math.sqrt(target) + 1, (
+            f"{benefit.value}: {n} claims vs target {target}"
+        )

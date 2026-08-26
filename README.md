@@ -7,9 +7,10 @@ with built-in Actual/Expected (A/E) analysis. Rebuilt from the original
 - **Layer A (`BaseRates`)** drives the simulated ACTUALS (claims, lapses,
   attributes).
 - **Layer B (`ActuarialAssumptions`)** drives how EXPECTED is calculated.
-  Defaults equal Layer A, so baseline A/E is 1.0 by construction; presets or
-  control segments (drift / volatility / shocks / IP recovery) create
-  observable deviations inside their date windows.
+  Defaults equal Layer A, so baseline A/E ≈ 1.0 (within Poisson sampling
+  noise ~1/√target); presets or control segments (drift / volatility /
+  shocks / IP recovery) create observable deviations inside their date
+  windows.
 
 Configuration is a single typed `Assumptions` (pydantic) model — no
 string-keyed controls. The pipeline is deterministic: the same seed

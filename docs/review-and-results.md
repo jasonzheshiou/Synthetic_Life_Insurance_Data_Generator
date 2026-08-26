@@ -448,3 +448,20 @@ refactor; the changes below were verified with `make lint typecheck test` plus
 - `test_sync_restores_baseline_ae_after_base_tweak` — the documented "one-off
   re-anchor" (Layer B := Layer A) restores A/E to ~1 without touching actuals.
 - `test_ci_diagnosis_mix_matches_original_weights` — pins the ported CI mix.
+
+### 9.1 Baseline A/E noise (Poisson actuals)
+
+Following the refactor, baseline **overall A/E now carries natural Poisson
+sampling noise** instead of being pinned to exactly 1.0:
+
+- `simulation/claims.generate_claims` draws the total claim count from
+  `~ Poisson(target)` (one draw per benefit, fixed enum order) and then
+  allocates it with the same weighted-cell sampling as before.
+- Overall A/E ≈ 1.0 ± 1/√target (e.g. ±1.4% at 5,000 Death claims, ±0.8% at
+  15,000 IP). Determinism is preserved (same seed ⇒ same draw ⇒ same output);
+  the no-op property and the layer contract are untouched (the noise is on the
+  ACTUAL side only; Expected stays deterministic and control-free).
+- Consequence: claim counts are no longer exactly the targets, and the exact-1.0
+  assertions in tests/verification now use a 5-sigma `ae_tolerance(target)`
+  band (`tests/conftest.py`); the full-scale scenario suite compares totals
+  within the Poisson band (`volatility_mean_unchanged`).

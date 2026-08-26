@@ -16,6 +16,7 @@ from pathlib import Path
 
 import pytest
 
+from conftest import ae_tolerance
 from experience.analysis.ae import overall_ae
 from experience.application.orchestrator import run_pipeline
 from experience.assumptions.controls import ShockSegment, VolatilitySegment
@@ -42,14 +43,16 @@ def test_verification_baseline(medium_assumptions) -> None:
     report_dir = ARTIFACTS / "verification_baseline"
     result = run_pipeline(medium_assumptions, report_dir=report_dir)
 
-    # 1. baseline A/E ~= 1 by construction
+    # 1. baseline A/E ~= 1 within Poisson sampling noise (5-sigma band)
     for benefit in BenefitType:
-        assert overall_ae(result.ae[benefit]) == pytest.approx(1.0, abs=1e-9)
+        tol = ae_tolerance(medium_assumptions.targets[benefit])
+        assert overall_ae(result.ae[benefit]) == pytest.approx(1.0, abs=tol)
 
     # 3. charts + summary emitted
     summary = _assert_report_written(report_dir)
     for benefit in BenefitType:
-        assert summary["benefits"][benefit.value]["overall_ae"] == pytest.approx(1.0, abs=1e-6)
+        tol = ae_tolerance(medium_assumptions.targets[benefit])
+        assert summary["benefits"][benefit.value]["overall_ae"] == pytest.approx(1.0, abs=tol)
 
 
 def test_verification_controls_observable(medium_assumptions) -> None:
