@@ -1,0 +1,182 @@
+# Layer-B (actuarial assumption) preset: standard mortality ~10% lighter
+# than the generation basis, with target calibration OFF so Death A/E
+# visibly deviates from 1.0. Loaded via: experience generate --preset
+# standard_mortality  (or load_preset('standard_mortality')).
+actuarial_assumptions:
+  expected_incidence_age_tables:
+    Death:
+      '18': 0.135
+      '25': 0.189
+      '30': 0.243
+      '35': 0.324
+      '40': 0.468
+      '45': 0.684
+      '50': 1.017
+      '55': 1.566
+      '60': 2.439
+      '65': 3.78
+      '70': 5.823
+      '75': 8.955
+      '80': 13.761
+    CI:
+      '18': 0.3
+      '25': 0.7
+      '30': 1.3
+      '35': 2.3
+      '40': 4.2
+      '45': 7.4
+      '50': 12.0
+      '55': 17.9
+      '60': 24.3
+      '65': 28.5
+      '70': 28.0
+    TPD:
+      '18': 2.5
+      '25': 3.4
+      '30': 4.6
+      '35': 6.0
+      '40': 7.8
+      '45': 9.8
+      '50': 12.4
+      '55': 15.6
+      '60': 19.2
+      '65': 23.0
+      '70': 27.0
+    IP:
+      '18': 8.0
+      '25': 12.0
+      '30': 15.0
+      '35': 18.0
+      '40': 22.0
+      '45': 28.0
+      '50': 35.0
+      '55': 42.0
+      '60': 48.0
+      '65': 45.0
+      '70': 38.0
+  expected_incidence_default_rates:
+    CI: 5.0
+    TPD: 3.0
+    IP: 15.0
+  gender_factors:
+    Death: 0.77
+    CI: 0.9
+    TPD: 0.85
+    IP: 0.95
+  occupation_multipliers:
+    Professional:
+      Death: 0.6
+      CI: 0.7
+      TPD: 0.7
+      IP: 1.2
+    White Collar:
+      Death: 1.0
+      CI: 1.0
+      TPD: 1.0
+      IP: 1.0
+    Light Manual:
+      Death: 1.3
+      CI: 1.2
+      TPD: 1.4
+      IP: 1.1
+    Blue Collar:
+      Death: 1.6
+      CI: 1.4
+      TPD: 2.0
+      IP: 1.2
+    Heavy Manual:
+      Death: 2.2
+      CI: 1.8
+      TPD: 3.0
+      IP: 1.4
+    Hazardous:
+      Death: 3.5
+      CI: 2.5
+      TPD: 4.5
+      IP: 1.6
+    Homemaker:
+      Death: 0.9
+      CI: 0.85
+      TPD: 1.2
+      IP: 0.5
+  assumed_recovery_curves:
+    IP:
+      Mental Health:
+      - 0.15
+      - 0.12
+      - 0.1
+      - 0.08
+      - 0.06
+      - 0.05
+      - 0.04
+      - 0.03
+      - 0.025
+      - 0.02
+      - 0.015
+      - 0.01
+      Musculoskeletal:
+      - 0.2
+      - 0.16
+      - 0.13
+      - 0.1
+      - 0.08
+      - 0.06
+      - 0.05
+      - 0.04
+      - 0.03
+      - 0.025
+      - 0.02
+      - 0.015
+      Cancer:
+      - 0.08
+      - 0.06
+      - 0.05
+      - 0.04
+      - 0.03
+      - 0.025
+      - 0.02
+      - 0.015
+      - 0.01
+      - 0.008
+      - 0.006
+      - 0.005
+      Cardiovascular:
+      - 0.1
+      - 0.08
+      - 0.06
+      - 0.05
+      - 0.04
+      - 0.03
+      - 0.025
+      - 0.02
+      - 0.015
+      - 0.01
+      - 0.008
+      - 0.006
+      Injury/Accident:
+      - 0.25
+      - 0.2
+      - 0.16
+      - 0.12
+      - 0.09
+      - 0.07
+      - 0.05
+      - 0.04
+      - 0.03
+      - 0.025
+      - 0.02
+      - 0.015
+      Other:
+      - 0.12
+      - 0.1
+      - 0.08
+      - 0.06
+      - 0.05
+      - 0.04
+      - 0.03
+      - 0.025
+      - 0.02
+      - 0.015
+      - 0.01
+      - 0.008
+  calibrate_to_target: false

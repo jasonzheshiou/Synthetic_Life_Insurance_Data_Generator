@@ -1,0 +1,569 @@
+seed: 42
+study_start: '2015-01-01'
+study_end: '2024-12-31'
+n_policies: 250000
+targets:
+  Death: 5000
+  CI: 12000
+  TPD: 8000
+  IP: 15000
+expected_basis: investigation
+drift: []
+volatility: []
+shocks: []
+ip_recovery: []
+lapse:
+  base_rates_stepped:
+    '0': 0.07
+    '1': 0.14
+    '2': 0.145
+    '3': 0.145
+    '4': 0.14
+    '5': 0.12
+    '6': 0.1
+    '7': 0.085
+    '8': 0.075
+    '9': 0.065
+    '10': 0.055
+    '11': 0.048
+    '12': 0.042
+    '13': 0.037
+    '14': 0.033
+    '15': 0.03
+  base_rates_level:
+    '0': 0.045
+    '1': 0.1
+    '2': 0.085
+    '3': 0.075
+    '4': 0.065
+    '5': 0.055
+    '6': 0.048
+    '7': 0.042
+    '8': 0.038
+    '9': 0.034
+    '10': 0.03
+    '11': 0.027
+    '12': 0.025
+    '13': 0.023
+    '14': 0.021
+    '15': 0.02
+  floors:
+    stepped: 0.02
+    level: 0.015
+  age_mult:
+    18-25: 1.15
+    26-35: 1.0
+    36-45: 0.9
+    46-55: 0.85
+    56-65: 0.95
+    66+: 1.1
+  gender_mult:
+    Male: 1.0
+    Female: 0.9
+  occupation_mult:
+    '1': 0.8
+    2-3: 0.9
+    4-5: 1.0
+    6-7: 1.15
+  smoker_mult:
+    Non-Smoker: 1.0
+    Ex-Smoker: 0.95
+    Smoker: 1.1
+  channel_mult:
+    Super Default: 0.5
+    Super Voluntary: 0.7
+    Retail Advised: 1.0
+    Direct: 1.1
+  benefit_mult:
+    Death: 0.7
+    CI: 0.9
+    TPD: 1.0
+    IP: 1.3
+  super_mult:
+    'Yes': 0.55
+    'No': 1.0
+  premium_mult:
+    Stepped: 1.0
+    Level: 0.65
+base_rates:
+  incidence_age_tables:
+    Death:
+      '18': 0.15
+      '25': 0.21
+      '30': 0.27
+      '35': 0.36
+      '40': 0.52
+      '45': 0.76
+      '50': 1.13
+      '55': 1.74
+      '60': 2.71
+      '65': 4.2
+      '70': 6.47
+      '75': 9.95
+      '80': 15.29
+    CI:
+      '18': 0.3
+      '25': 0.7
+      '30': 1.3
+      '35': 2.3
+      '40': 4.2
+      '45': 7.4
+      '50': 12.0
+      '55': 17.9
+      '60': 24.3
+      '65': 28.5
+      '70': 28.0
+    TPD:
+      '18': 2.5
+      '25': 3.4
+      '30': 4.6
+      '35': 6.0
+      '40': 7.8
+      '45': 9.8
+      '50': 12.4
+      '55': 15.6
+      '60': 19.2
+      '65': 23.0
+      '70': 27.0
+    IP:
+      '18': 8.0
+      '25': 12.0
+      '30': 15.0
+      '35': 18.0
+      '40': 22.0
+      '45': 28.0
+      '50': 35.0
+      '55': 42.0
+      '60': 48.0
+      '65': 45.0
+      '70': 38.0
+  incidence_default_rates:
+    CI: 5.0
+    TPD: 3.0
+    IP: 15.0
+  gender_factors:
+    Death: 0.77
+    CI: 0.9
+    TPD: 0.85
+    IP: 0.95
+  occupation_classes:
+    Professional:
+      weight: 0.15
+      death_mult: 0.6
+      ci_mult: 0.7
+      tpd_mult: 0.7
+      ip_mult: 1.2
+    White Collar:
+      weight: 0.3
+      death_mult: 1.0
+      ci_mult: 1.0
+      tpd_mult: 1.0
+      ip_mult: 1.0
+    Light Manual:
+      weight: 0.2
+      death_mult: 1.3
+      ci_mult: 1.2
+      tpd_mult: 1.4
+      ip_mult: 1.1
+    Blue Collar:
+      weight: 0.15
+      death_mult: 1.6
+      ci_mult: 1.4
+      tpd_mult: 2.0
+      ip_mult: 1.2
+    Heavy Manual:
+      weight: 0.08
+      death_mult: 2.2
+      ci_mult: 1.8
+      tpd_mult: 3.0
+      ip_mult: 1.4
+    Hazardous:
+      weight: 0.02
+      death_mult: 3.5
+      ci_mult: 2.5
+      tpd_mult: 4.5
+      ip_mult: 1.6
+    Homemaker:
+      weight: 0.1
+      death_mult: 0.9
+      ci_mult: 0.85
+      tpd_mult: 1.2
+      ip_mult: 0.5
+  diagnosis_mix:
+    CI:
+      Cancer:
+        weight: 0.48
+        avg_age: 52
+        trend: flat
+      Cardiovascular:
+        weight: 0.22
+        avg_age: 55
+        trend: decreasing
+      Neurological:
+        weight: 0.08
+        avg_age: 50
+        trend: flat
+      Injury/Accident:
+        weight: 0.07
+        avg_age: 40
+        trend: flat
+      Other:
+        weight: 0.15
+        avg_age: 50
+        trend: flat
+    TPD:
+      Musculoskeletal:
+        weight: 0.28
+        avg_age: 48
+        trend: increasing
+      Mental Health:
+        weight: 0.22
+        avg_age: 38
+        trend: increasing
+      Cancer:
+        weight: 0.2
+        avg_age: 52
+        trend: flat
+      Cardiovascular:
+        weight: 0.12
+        avg_age: 55
+        trend: decreasing
+      Neurological:
+        weight: 0.06
+        avg_age: 50
+        trend: flat
+      Injury/Accident:
+        weight: 0.07
+        avg_age: 40
+        trend: flat
+      Other:
+        weight: 0.05
+        avg_age: 45
+        trend: flat
+    IP:
+      Mental Health:
+        weight: 0.35
+        avg_age: 38
+        trend: increasing
+      Musculoskeletal:
+        weight: 0.25
+        avg_age: 45
+        trend: increasing
+      Cancer:
+        weight: 0.12
+        avg_age: 52
+        trend: flat
+      Cardiovascular:
+        weight: 0.08
+        avg_age: 55
+        trend: decreasing
+      Injury/Accident:
+        weight: 0.1
+        avg_age: 40
+        trend: flat
+      Other:
+        weight: 0.1
+        avg_age: 42
+        trend: flat
+  specific_diagnoses:
+    Musculoskeletal:
+    - Back Disorder
+    - Neck Disorder
+    - Joint Disorder
+    - Arthritis
+    - Spinal Disorder
+    Mental Health:
+    - Depression
+    - Anxiety
+    - Stress-Related
+    - Adjustment Disorder
+    - PTSD
+    Cancer:
+    - Breast Cancer
+    - Lung Cancer
+    - Colorectal Cancer
+    - Prostate Cancer
+    - Melanoma
+    - Other Cancer
+    Cardiovascular:
+    - Heart Disease
+    - Stroke
+    - Hypertension
+    - Cardiomyopathy
+    - Valvular Disease
+    Neurological:
+    - Multiple Sclerosis
+    - Parkinson's Disease
+    - Epilepsy
+    - Motor Neurone Disease
+    - Neuropathy
+    Injury/Accident:
+    - Fracture
+    - Soft Tissue Injury
+    - Head Injury
+    - Burn
+    - Amputation
+    Other:
+    - Respiratory
+    - Gastrointestinal
+    - Infectious Disease
+    - Endocrine
+    - Other
+  base_recovery_curves:
+    IP:
+      Mental Health:
+      - 0.15
+      - 0.12
+      - 0.1
+      - 0.08
+      - 0.06
+      - 0.05
+      - 0.04
+      - 0.03
+      - 0.025
+      - 0.02
+      - 0.015
+      - 0.01
+      Musculoskeletal:
+      - 0.2
+      - 0.16
+      - 0.13
+      - 0.1
+      - 0.08
+      - 0.06
+      - 0.05
+      - 0.04
+      - 0.03
+      - 0.025
+      - 0.02
+      - 0.015
+      Cancer:
+      - 0.08
+      - 0.06
+      - 0.05
+      - 0.04
+      - 0.03
+      - 0.025
+      - 0.02
+      - 0.015
+      - 0.01
+      - 0.008
+      - 0.006
+      - 0.005
+      Cardiovascular:
+      - 0.1
+      - 0.08
+      - 0.06
+      - 0.05
+      - 0.04
+      - 0.03
+      - 0.025
+      - 0.02
+      - 0.015
+      - 0.01
+      - 0.008
+      - 0.006
+      Injury/Accident:
+      - 0.25
+      - 0.2
+      - 0.16
+      - 0.12
+      - 0.09
+      - 0.07
+      - 0.05
+      - 0.04
+      - 0.03
+      - 0.025
+      - 0.02
+      - 0.015
+      Other:
+      - 0.12
+      - 0.1
+      - 0.08
+      - 0.06
+      - 0.05
+      - 0.04
+      - 0.03
+      - 0.025
+      - 0.02
+      - 0.015
+      - 0.01
+      - 0.008
+actuarial_assumptions:
+  expected_incidence_age_tables:
+    Death:
+      '18': 0.15
+      '25': 0.21
+      '30': 0.27
+      '35': 0.36
+      '40': 0.52
+      '45': 0.76
+      '50': 1.13
+      '55': 1.74
+      '60': 2.71
+      '65': 4.2
+      '70': 6.47
+      '75': 9.95
+      '80': 15.29
+    CI:
+      '18': 0.3
+      '25': 0.7
+      '30': 1.3
+      '35': 2.3
+      '40': 4.2
+      '45': 7.4
+      '50': 12.0
+      '55': 17.9
+      '60': 24.3
+      '65': 28.5
+      '70': 28.0
+    TPD:
+      '18': 2.5
+      '25': 3.4
+      '30': 4.6
+      '35': 6.0
+      '40': 7.8
+      '45': 9.8
+      '50': 12.4
+      '55': 15.6
+      '60': 19.2
+      '65': 23.0
+      '70': 27.0
+    IP:
+      '18': 8.0
+      '25': 12.0
+      '30': 15.0
+      '35': 18.0
+      '40': 22.0
+      '45': 28.0
+      '50': 35.0
+      '55': 42.0
+      '60': 48.0
+      '65': 45.0
+      '70': 38.0
+  expected_incidence_default_rates:
+    CI: 5.0
+    TPD: 3.0
+    IP: 15.0
+  gender_factors:
+    Death: 0.77
+    CI: 0.9
+    TPD: 0.85
+    IP: 0.95
+  occupation_multipliers:
+    Professional:
+      Death: 0.6
+      CI: 0.7
+      TPD: 0.7
+      IP: 1.2
+    White Collar:
+      Death: 1.0
+      CI: 1.0
+      TPD: 1.0
+      IP: 1.0
+    Light Manual:
+      Death: 1.3
+      CI: 1.2
+      TPD: 1.4
+      IP: 1.1
+    Blue Collar:
+      Death: 1.6
+      CI: 1.4
+      TPD: 2.0
+      IP: 1.2
+    Heavy Manual:
+      Death: 2.2
+      CI: 1.8
+      TPD: 3.0
+      IP: 1.4
+    Hazardous:
+      Death: 3.5
+      CI: 2.5
+      TPD: 4.5
+      IP: 1.6
+    Homemaker:
+      Death: 0.9
+      CI: 0.85
+      TPD: 1.2
+      IP: 0.5
+  assumed_recovery_curves:
+    IP:
+      Mental Health:
+      - 0.15
+      - 0.12
+      - 0.1
+      - 0.08
+      - 0.06
+      - 0.05
+      - 0.04
+      - 0.03
+      - 0.025
+      - 0.02
+      - 0.015
+      - 0.01
+      Musculoskeletal:
+      - 0.2
+      - 0.16
+      - 0.13
+      - 0.1
+      - 0.08
+      - 0.06
+      - 0.05
+      - 0.04
+      - 0.03
+      - 0.025
+      - 0.02
+      - 0.015
+      Cancer:
+      - 0.08
+      - 0.06
+      - 0.05
+      - 0.04
+      - 0.03
+      - 0.025
+      - 0.02
+      - 0.015
+      - 0.01
+      - 0.008
+      - 0.006
+      - 0.005
+      Cardiovascular:
+      - 0.1
+      - 0.08
+      - 0.06
+      - 0.05
+      - 0.04
+      - 0.03
+      - 0.025
+      - 0.02
+      - 0.015
+      - 0.01
+      - 0.008
+      - 0.006
+      Injury/Accident:
+      - 0.25
+      - 0.2
+      - 0.16
+      - 0.12
+      - 0.09
+      - 0.07
+      - 0.05
+      - 0.04
+      - 0.03
+      - 0.025
+      - 0.02
+      - 0.015
+      Other:
+      - 0.12
+      - 0.1
+      - 0.08
+      - 0.06
+      - 0.05
+      - 0.04
+      - 0.03
+      - 0.025
+      - 0.02
+      - 0.015
+      - 0.01
+      - 0.008
+  calibrate_to_target: true

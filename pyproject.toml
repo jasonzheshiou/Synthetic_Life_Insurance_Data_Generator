@@ -1,0 +1,80 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "life-insurance-experience"
+version = "0.1.0"
+description = "Deterministic life insurance claims experience data generator (pure-Python rebuild)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+    "pandas>=2.0",
+    "pydantic>=2.5",
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+report = ["matplotlib>=3.7"]
+ui = ["streamlit>=1.30", "plotly>=5.18"]
+dev = [
+    "pytest>=8",
+    "ruff>=0.4",
+    "mypy>=1.8",
+    "matplotlib>=3.7",
+    "pandas-stubs>=2.0",
+    "types-PyYAML>=6.0",
+    "streamlit>=1.30",
+    "plotly>=5.18",
+]
+
+[project.scripts]
+experience = "experience.application.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+markers = [
+    "verification: pre-UI verification gate (baseline A/E, control sensitivity, charts)",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "T20", "PERF", "PT"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["experience"]
+
+[tool.ruff.lint.per-file-ignores]
+# ui/main.py deliberately imports after the src/ sys.path bootstrap so it can
+# run via `streamlit run` even without a pip install (see tests/test_ui.py).
+"src/experience/ui/main.py" = ["E402"]
+# The CLI's job is printing to stdout; T201 (print) is its interface.
+"src/experience/application/cli.py" = ["T201"]
+
+[tool.mypy]
+python_version = "3.12"
+mypy_path = "src"
+packages = ["experience"]
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+no_implicit_optional = true
+check_untyped_defs = true
+disallow_untyped_defs = false
+
+[[tool.mypy.overrides]]
+module = "pyarrow"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["streamlit", "streamlit.*", "plotly", "plotly.*"]
+ignore_missing_imports = true
