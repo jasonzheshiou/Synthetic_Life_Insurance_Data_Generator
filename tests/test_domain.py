@@ -143,7 +143,6 @@ def test_occupation_classes_match_enum_and_weights_sum_to_one() -> None:
 def test_diagnosis_tables_cover_specific_diagnoses() -> None:
     mix = DEFAULT_BASE_RATES.diagnosis_mix
     tpd_cats = set(mix[BenefitType.TPD])
-    ip_cats = set(mix[BenefitType.IP])
     ci_cats = set(mix[BenefitType.CI])
     # CI has its own ported mix (Cancer-led, no Musculoskeletal/Mental Health).
     assert ci_cats != tpd_cats

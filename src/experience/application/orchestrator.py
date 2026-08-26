@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import pandas as pd
 
 from experience.analysis.ae import compute_ae, overall_ae
 from experience.analysis.termination import (
@@ -27,8 +28,8 @@ class PipelineResult:
     """Outputs of one pipeline run."""
 
     store: DataStore
-    ae: dict[BenefitType, Any]  # per-benefit incidence A/E DataFrame
-    termination_ae: dict[BenefitType, Any] = field(default_factory=dict)  # IP recovery A/E
+    ae: dict[BenefitType, pd.DataFrame]  # per-benefit incidence A/E DataFrame
+    termination_ae: dict[BenefitType, pd.DataFrame] = field(default_factory=dict)  # IP recovery A/E
     summary: dict[str, Any] = field(default_factory=dict)
 
 
@@ -52,7 +53,7 @@ def run_pipeline(
     rng = np.random.default_rng(assumptions.seed)
 
     exposure = generate_exposure(assumptions, rng)
-    claims: dict[BenefitType, Any] = {}
+    claims: dict[BenefitType, pd.DataFrame] = {}
     for benefit in BenefitType:  # fixed enum order
         claims[benefit] = generate_claims(benefit, exposure, assumptions, rng)
 

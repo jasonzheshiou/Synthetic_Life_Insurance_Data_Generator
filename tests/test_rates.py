@@ -194,9 +194,7 @@ def test_sync_restores_baseline_ae_after_base_tweak(small_assumptions: Assumptio
                     "incidence_age_tables": {
                         **small_assumptions.base_rates.incidence_age_tables,
                         BenefitType.DEATH: {
-                            **small_assumptions.base_rates.incidence_age_tables[
-                                BenefitType.DEATH
-                            ],
+                            **small_assumptions.base_rates.incidence_age_tables[BenefitType.DEATH],
                             40: 0.90,  # higher death rate at age 40
                         },
                     }
