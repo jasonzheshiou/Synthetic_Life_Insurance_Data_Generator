@@ -11,6 +11,7 @@ everything else in the package is implementation detail.
 
 from experience.analysis.ae import compute_ae, overall_ae
 from experience.analysis.termination import compute_termination_ae, overall_termination_ae
+from experience.application.naming import make_output_dir
 from experience.application.orchestrator import PipelineResult, run_pipeline
 from experience.assumptions.controls import (
     DriftSegment,
@@ -53,6 +54,7 @@ __all__ = [
     "load_assumptions_from_store",
     "load_preset",
     "load_store",
+    "make_output_dir",
     "overall_ae",
     "overall_termination_ae",
     "run_pipeline",

@@ -1,15 +1,21 @@
-"""Persistence for DataStore (parquet with CSV fallback).
+"""Persistence for DataStore (CSV always, parquet when available).
 
 Layout of a saved store directory::
 
     <dir>/
-        exposure.parquet|csv
-        death_claims.parquet|csv
-        ci_claims.parquet|csv
-        tpd_claims.parquet|csv
-        ip_claims.parquet|csv
-        benchmarks/<benefit>.parquet|csv   (one per benefit)
-        metadata.json                      (seed, fingerprint, assumptions)
+        exposure.csv            (always)
+        exposure.parquet        (when pyarrow is available)
+        death_claims.csv
+        death_claims.parquet
+        ci_claims.csv
+        ci_claims.parquet
+        tpd_claims.csv
+        tpd_claims.parquet
+        ip_claims.csv
+        ip_claims.parquet
+        benchmarks/<benefit>.csv
+        benchmarks/<benefit>.parquet
+        metadata.json           (seed, fingerprint, assumptions)
 """
 
 from __future__ import annotations
@@ -43,24 +49,28 @@ _FRAME_ATTRS: tuple[str, ...] = (
 )
 
 
-def _ext() -> str:
-    return ".parquet" if _HAS_PARQUET else ".csv"
-
-
 def save_store(store: DataStore, directory: Path | str) -> None:
-    """Write a DataStore to ``directory`` (created if missing)."""
+    """Write a DataStore to ``directory`` (created if missing).
+
+    Always writes CSV files for every frame; also writes parquet alongside
+    when pyarrow is available.  ``load_store`` reads parquet first and falls
+    back to CSV, so both formats stay interchangeable.
+    """
     d = Path(directory)
     d.mkdir(parents=True, exist_ok=True)
 
     for attr in _FRAME_ATTRS:
         frame = getattr(store, attr)
-        path = d / f"{attr}{_ext()}"
-        _write_frame(frame, path)
+        _write_frame(frame, d / f"{attr}.csv")
+        if _HAS_PARQUET:
+            _write_frame(frame, d / f"{attr}.parquet")
 
     bench_dir = d / "benchmarks"
     bench_dir.mkdir(exist_ok=True)
     for benefit, frame in store.benchmarks.items():
-        _write_frame(frame, bench_dir / f"{benefit.value}{_ext()}")
+        _write_frame(frame, bench_dir / f"{benefit.value}.csv")
+        if _HAS_PARQUET:
+            _write_frame(frame, bench_dir / f"{benefit.value}.parquet")
 
     # metadata carries the full assumptions block so analyze can reload it.
     (d / "metadata.json").write_text(json.dumps(store.metadata, indent=2), encoding="utf-8")

@@ -7,7 +7,7 @@ import streamlit as st
 
 from experience import BenefitType, DiagnosisCategory
 from experience.ui.store import ensure_assumptions
-from experience.ui.widgets.controls import render_sidebar
+from experience.ui.widgets.controls import render_page_guide, render_sidebar
 
 
 def _age_table(tables: dict[BenefitType, dict[int, float]]) -> pd.DataFrame:
@@ -17,6 +17,7 @@ def _age_table(tables: dict[BenefitType, dict[int, float]]) -> pd.DataFrame:
 
 render_sidebar()
 st.title("Rate tables")
+render_page_guide("rate_tables")
 assumptions = ensure_assumptions()
 
 tab_a, tab_b = st.tabs(["Layer A: generation basis", "Layer B: actuarial assumptions"])

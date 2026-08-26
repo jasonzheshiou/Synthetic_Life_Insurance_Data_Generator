@@ -242,91 +242,60 @@ SPECIFIC_DIAGNOSES_RAW: dict[DiagnosisCategory, list[str]] = {
 
 # ============================================================================
 # Monthly recovery/termination rate curves (probability per open claim-month)
+# 30-year (360-month) curves with a smooth declining shape:
+#   Year 1:  ~10% monthly, highest in early months, decreasing
+#   Year 2:  ~5% monthly
+#   Year 3-5: declining from ~1% toward ~0.5%
+#   Year 5+: flat at ~0.5% (long-tail plateau)
 # ============================================================================
 
+
+def _recovery_curve_360(
+    y1_hi: float,
+    y1_lo: float,
+    y2_hi: float,
+    y2_lo: float,
+    y35_hi: float,
+    y35_lo: float,
+    y5_flat: float,
+) -> list[float]:
+    """Generate a 360-month (30-year) recovery curve with linear phases.
+
+    Parameters
+    ----------
+    y1_hi, y1_lo: Year 1 (months 0-11) start and end rates.
+    y2_hi, y2_lo: Year 2 (months 12-23) start and end rates.
+    y35_hi, y35_lo: Years 3-5 (months 24-59) start and end rates.
+    y5_flat: Year 5+ (months 60-359) constant rate.
+
+    Returns
+    -------
+    list[float]: 360 monthly rates, monotonically non-increasing.
+    """
+    year1 = [y1_hi + (y1_lo - y1_hi) * m / 11 for m in range(12)]
+    year2 = [y2_hi + (y2_lo - y2_hi) * m / 11 for m in range(12)]
+    years35 = [y35_hi + (y35_lo - y35_hi) * m / 35 for m in range(36)]
+    year5_plus = [y5_flat] * 300
+    return year1 + year2 + years35 + year5_plus
+
+
 IP_RECOVERY_CURVES_RAW: dict[DiagnosisCategory, list[float]] = {
-    DiagnosisCategory.MENTAL_HEALTH: [
-        0.15,
-        0.12,
-        0.10,
-        0.08,
-        0.06,
-        0.05,
-        0.04,
-        0.03,
-        0.025,
-        0.02,
-        0.015,
-        0.01,
-    ],
-    DiagnosisCategory.MUSCULOSKELETAL: [
-        0.20,
-        0.16,
-        0.13,
-        0.10,
-        0.08,
-        0.06,
-        0.05,
-        0.04,
-        0.03,
-        0.025,
-        0.02,
-        0.015,
-    ],
-    DiagnosisCategory.CANCER: [
-        0.08,
-        0.06,
-        0.05,
-        0.04,
-        0.03,
-        0.025,
-        0.02,
-        0.015,
-        0.01,
-        0.008,
-        0.006,
-        0.005,
-    ],
-    DiagnosisCategory.CARDIOVASCULAR: [
-        0.10,
-        0.08,
-        0.06,
-        0.05,
-        0.04,
-        0.03,
-        0.025,
-        0.02,
-        0.015,
-        0.01,
-        0.008,
-        0.006,
-    ],
-    DiagnosisCategory.INJURY_ACCIDENT: [
-        0.25,
-        0.20,
-        0.16,
-        0.12,
-        0.09,
-        0.07,
-        0.05,
-        0.04,
-        0.03,
-        0.025,
-        0.02,
-        0.015,
-    ],
-    DiagnosisCategory.OTHER: [
-        0.12,
-        0.10,
-        0.08,
-        0.06,
-        0.05,
-        0.04,
-        0.03,
-        0.025,
-        0.02,
-        0.015,
-        0.01,
-        0.008,
-    ],
+    DiagnosisCategory.INJURY_ACCIDENT: _recovery_curve_360(
+        0.22, 0.13, 0.10, 0.06, 0.019, 0.009, 0.008
+    ),
+    DiagnosisCategory.MUSCULOSKELETAL: _recovery_curve_360(
+        0.18, 0.11, 0.08, 0.05, 0.016, 0.008, 0.007
+    ),
+    DiagnosisCategory.MENTAL_HEALTH: _recovery_curve_360(
+        0.14, 0.08, 0.06, 0.04, 0.013, 0.007, 0.006
+    ),
+    DiagnosisCategory.OTHER: _recovery_curve_360(
+        0.11, 0.07, 0.05, 0.035, 0.011, 0.006, 0.005
+    ),
+    DiagnosisCategory.CARDIOVASCULAR: _recovery_curve_360(
+        0.095, 0.06, 0.045, 0.03, 0.009, 0.005, 0.004
+    ),
+    DiagnosisCategory.CANCER: _recovery_curve_360(
+        0.075, 0.05, 0.035, 0.025, 0.007, 0.004, 0.003
+    ),
 }

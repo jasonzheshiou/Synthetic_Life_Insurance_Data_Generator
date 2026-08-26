@@ -7,10 +7,11 @@ import streamlit as st
 
 from experience import DEFAULT_LAPSE_MODEL, BenefitType
 from experience.ui.store import ASSUMPTIONS_KEY, active_views, ensure_assumptions, lapse_outcomes
-from experience.ui.widgets.controls import render_sidebar
+from experience.ui.widgets.controls import render_page_guide, render_sidebar
 
 render_sidebar()
 st.title("Lapse model")
+render_page_guide("lapse")
 assumptions = ensure_assumptions()
 lapse = assumptions.lapse
 

@@ -5,10 +5,11 @@ from __future__ import annotations
 import streamlit as st
 
 from experience.ui.store import require_views
-from experience.ui.widgets.controls import benefit_selector, render_sidebar
+from experience.ui.widgets.controls import benefit_selector, render_page_guide, render_sidebar
 
 render_sidebar()
 st.title("Claims analysis")
+render_page_guide("analysis_claims")
 views = require_views()
 
 benefit = benefit_selector("Benefit")

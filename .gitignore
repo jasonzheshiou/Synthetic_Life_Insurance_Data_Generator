@@ -28,3 +28,7 @@ venv/
 Thumbs.db
 .idea/
 .vscode/
+
+# Prior-project / historical material (not part of this project)
+README_old.md
+old/

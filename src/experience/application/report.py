@@ -1,8 +1,9 @@
 """Headless A/E reporting (matplotlib, Agg backend — no display required).
 
-Writes per-benefit charts to ``artifacts/`` alongside a pass/fail summary JSON.
-The Streamlit layer (later) reuses the same data structures; this module is the
-only place in the package that imports matplotlib (HANDOVER.md §9a/§11).
+Writes per-benefit charts (PNG), A/E tables (CSV) and a summary JSON to
+``report_dir``.  The Streamlit layer reuses the same data structures; this
+module is the only place in the package that imports matplotlib
+(HANDOVER.md §9a/§11).
 """
 
 from __future__ import annotations
@@ -25,7 +26,10 @@ def write_report(
     report_dir: Path | str,
     termination_ae: dict[BenefitType, Any] | None = None,
 ) -> list[Path]:
-    """Write A/E charts + summary JSON; returns the list of written files."""
+    """Write A/E charts (PNG), A/E tables (CSV) and summary JSON.
+
+    Returns the list of written files.
+    """
     import matplotlib
 
     matplotlib.use("Agg")
@@ -41,9 +45,18 @@ def write_report(
         if table.empty:
             continue
 
+        # --- full A/E table as CSV -------------------------------------------
+        csv_path = d / f"ae_{benefit.value.lower()}.csv"
+        table.to_csv(csv_path, index=False)
+        written.append(csv_path)
+
         # --- A/E over time (all ages/genders aggregated) --------------------
         by_year = table.groupby("Year")[["Actual", "Expected"]].sum()
         by_year["AE"] = by_year["Actual"] / by_year["Expected"].replace(0, pd.NA)
+        # --- plotting CSV: A/E by year ---------------------------------------
+        by_year_csv = d / f"ae_{benefit.value.lower()}_by_year.csv"
+        by_year.reset_index().to_csv(by_year_csv, index=False)
+        written.append(by_year_csv)
         fig, ax = plt.subplots(figsize=(8, 4.5))
         ax.plot(by_year.index, by_year["AE"], marker="o", label=f"{benefit.value} A/E")
         ax.axhline(1.0, color="grey", linestyle="--", linewidth=1)
@@ -61,6 +74,10 @@ def write_report(
         table["AgeBand"] = (table["Age"] // 5 * 5).astype(int)
         banded = table.groupby(["AgeBand", "Gender"], as_index=False)[["Actual", "Expected"]].sum()
         banded["AE"] = banded["Actual"] / banded["Expected"].replace(0, pd.NA)
+        # --- plotting CSV: A/E by age band x gender ---------------------------
+        age_gender_csv = d / f"ae_{benefit.value.lower()}_age_gender.csv"
+        banded.to_csv(age_gender_csv, index=False)
+        written.append(age_gender_csv)
         fig, ax = plt.subplots(figsize=(9, 4.5))
         for gender in ("Male", "Female"):
             sub = banded[banded["Gender"] == gender]
@@ -88,6 +105,12 @@ def write_report(
         for benefit, term in termination_ae.items():
             if term is None or term.empty:
                 continue
+
+            # --- termination A/E table as CSV ---------------------------------
+            term_csv = d / f"ae_{benefit.value.lower()}_termination.csv"
+            term.to_csv(term_csv, index=False)
+            written.append(term_csv)
+
             by_month = term.groupby("DurationMonth", as_index=False)[["Exposed", "Recovered"]].sum()
             assumed_by_month = (
                 term.assign(_exp=term["Exposed"] * term["AssumedRate"])
@@ -104,6 +127,12 @@ def write_report(
                     by_month["Recovered"] / expected_rec,
                     np.nan,
                 )
+            # --- plotting CSV: termination A/E by month ------------------------
+            termination_month_csv = (
+                d / f"ae_{benefit.value.lower()}_termination_by_month.csv"
+            )
+            by_month.to_csv(termination_month_csv, index=False)
+            written.append(termination_month_csv)
             fig, ax = plt.subplots(figsize=(8, 4.5))
             label = f"{benefit.value} termination A/E"
             ax.plot(by_month["DurationMonth"], by_month["AE"], marker="o", label=label)

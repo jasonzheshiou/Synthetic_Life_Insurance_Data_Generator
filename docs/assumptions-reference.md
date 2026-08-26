@@ -43,7 +43,7 @@ Layer B — ActuarialAssumptions     (src/experience/rates/actuarial.py)
 A/E = Actual (Layer A × knobs)  ÷  Expected (Layer B only)
 ```
 
-Both layers are **seeded from the same ported tables** (so baseline A/E ≈ 1.0 by
+Both layers are **seeded from the same rate tables** (so baseline A/E ≈ 1.0 by
 construction) and are re-anchored only when you run
 `experience sync-actuarial --assumptions FILE` (or `sync_actuarial_to_base()`).
 The "assumption" in "actuarial assumption" therefore means **Layer B only** — the
@@ -99,7 +99,7 @@ Notes (all asserted as reasonableness checks):
 - **IP** rises to a **peak at 60 (48.0)** then falls to 38.0 @ 70 — the
   intentional *retirement dip* (no earned income to protect after retirement).
 
-![Incidence rate by age — Layer A vs Layer B](../artifacts/assumption_investigation/incidence_age_curves.png)
+![Incidence rate by age — Layer A vs Layer B](images/assumption_investigation/incidence_age_curves.png)
 
 ### 2.2 Gender — female/male factor
 
@@ -108,9 +108,9 @@ Notes (all asserted as reasonableness checks):
 | 0.77 | 0.90 | 0.85 | 0.95 |
 
 All factors are below 1.0 (females experience lower incidence than males across
-all four lines), matching the original project's `gender_factor`.
+all four lines), consistent with typical mortality/morbidity experience.
 
-![Gender factors](../artifacts/assumption_investigation/gender_factors.png)
+![Gender factors](images/assumption_investigation/gender_factors.png)
 
 ### 2.3 Occupation — multiplier per benefit
 
@@ -129,7 +129,7 @@ occupational stress / time off work rather than physical hazard.
 | Hazardous | **3.5** | **2.5** | **4.5** | **1.6** |
 | Homemaker | 0.9 | 0.85 | 1.2 | 0.5 |
 
-![Occupation multipliers per benefit](../artifacts/assumption_investigation/occupation_multipliers.png)
+![Occupation multipliers per benefit](images/assumption_investigation/occupation_multipliers.png)
 
 ---
 
@@ -141,33 +141,34 @@ termination/recovery model, no recovery curves, and no termination A/E table**.
 This is asserted by `no_termination_for_death/ci/tpd` in `checks.json`.
 
 The IP termination assumption is a **monthly recovery rate per diagnosis
-category**, decreasing with claim duration (month 0 = immediately after the
-waiting period):
+category** that decreases with claim duration (month 0 = immediately after the
+waiting period). Curves span **30 years (360 months)** and are built from four
+linear phases, so every curve is smooth and non-increasing:
 
-| Duration month | Mental Health | Musculoskeletal | Cancer | Cardiovascular | Injury/Accident | Other |
-|---|---|---|---|---|---|---|
-| 0 | 0.15 | 0.20 | 0.08 | 0.10 | **0.25** | 0.12 |
-| 1 | 0.12 | 0.16 | 0.06 | 0.08 | 0.20 | 0.10 |
-| 2 | 0.10 | 0.13 | 0.05 | 0.06 | 0.16 | 0.08 |
-| 3 | 0.08 | 0.10 | 0.04 | 0.05 | 0.12 | 0.06 |
-| 4 | 0.06 | 0.08 | 0.03 | 0.04 | 0.09 | 0.05 |
-| 5 | 0.05 | 0.06 | 0.025 | 0.03 | 0.07 | 0.04 |
-| 6 | 0.04 | 0.05 | 0.02 | 0.025 | 0.05 | 0.03 |
-| 7 | 0.03 | 0.04 | 0.015 | 0.02 | 0.04 | 0.025 |
-| 8 | 0.025 | 0.03 | 0.01 | 0.015 | 0.03 | 0.02 |
-| 9 | 0.02 | 0.025 | 0.008 | 0.01 | 0.025 | 0.015 |
-| 10 | 0.015 | 0.02 | 0.006 | 0.008 | 0.02 | 0.01 |
-| 11 | 0.01 | 0.015 | 0.005 | 0.006 | 0.015 | 0.008 |
+| Phase | Duration | Monthly rate shape |
+|---|---|---|
+| Year 1 | months 0–11 | ~10% overall, highest at month 0 and decreasing |
+| Year 2 | months 12–23 | ~5%, decreasing |
+| Years 3–5 | months 24–59 | ~1% declining toward ~0.5% |
+| Year 5+ | months 60–359 | flat long-tail plateau (~0.5%) |
+
+Month-0 (peak) rates by diagnosis — the anchor of each curve:
+
+| Injury/Accident | Musculoskeletal | Mental Health | Other | Cardiovascular | Cancer |
+|---|---|---|---|---|---|
+| **0.22** | 0.18 | 0.14 | 0.11 | 0.095 | 0.075 |
 
 Reasonableness assertions (all pass):
 
 - Every curve is **non-increasing** in duration (recovery is hardest early on,
   then the probability decays).
-- **Injury/Accident** has the highest month-0 rate (0.25) — acute injuries
+- **Injury/Accident** has the highest month-0 rate (0.22) — acute injuries
   resolve early.
-- **Cancer** has the lowest (0.08) — chronic illness, slowest return to work.
+- **Cancer** has the lowest (0.075) — chronic illness, slowest return to work.
+- The long flat tail from year 5 onward models the small but non-zero
+  probability of eventual return to work for long-term claims.
 
-![IP recovery curves by diagnosis (Layer A = Layer B)](../artifacts/assumption_investigation/recovery_curves_ip.png)
+![IP recovery curves by diagnosis (base = assumed)](images/assumption_investigation/recovery_curves_ip.png)
 
 ---
 
@@ -188,15 +189,14 @@ generation-only concern (Layer B has no selection weights).
 
 They sum to 1.0 (asserted).
 
-![Occupation population weights](../artifacts/assumption_investigation/occupation_weights.png)
+![Occupation population weights](images/assumption_investigation/occupation_weights.png)
 
 ### 4.2 Diagnosis mix (what each claim is attributed)
 
 Layer A draws each claim's diagnosis category from a **per-benefit mix**: CI,
-TPD and IP each have their own table. The CI mix is ported from the original
-`CI_DIAGNOSIS_CATEGORIES` (Cancer-led; no Musculoskeletal/Mental Health), TPD is
-musculoskeletal/mental-health led, IP is mental-health led. Weights sum to 1.0
-per benefit (asserted).
+TPD and IP each have their own table. CI is Cancer-led (no
+Musculoskeletal/Mental Health), TPD is musculoskeletal/mental-health led, and IP
+is mental-health led. Weights sum to 1.0 per benefit (asserted).
 
 | Diagnosis | CI | TPD | IP |
 |---|---|---|---|
@@ -212,7 +212,7 @@ Note the IP mix is dominated by Mental Health (0.35), consistent with
 income-protection experience; CI is cancer/cardiovascular dominated; TPD is
 musculoskeletal/mental-health dominated.
 
-![Diagnosis mix per benefit](../artifacts/assumption_investigation/diagnosis_mix.png)
+![Diagnosis mix per benefit](images/assumption_investigation/diagnosis_mix.png)
 
 ### 4.3 How a base-rate change flows (verified)
 

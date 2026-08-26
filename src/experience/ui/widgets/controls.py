@@ -61,6 +61,110 @@ def benefit_selector(label: str = "Benefit") -> BenefitType:
     return BenefitType(st.selectbox(label, options, key=f"benefit_selector_{label.lower()}"))
 
 
+#: Per-page guidance shown in a "How to use this page" expander. Keys match the
+#: page file basenames (without ``.py``). ``purpose`` is one sentence; ``steps``
+#: are short how-to bullets rendered as markdown.
+PAGE_GUIDES: dict[str, dict[str, Any]] = {
+    "presets": {
+        "purpose": "Start from a ready-made set of assumptions instead of editing every field.",
+        "steps": [
+            "Pick a preset from the dropdown — `baseline` is the clean default (no controls).",
+            "Read the JSON summary to see what it changes (shocks, drift, recovery, lapse).",
+            "Click **Use as session assumptions**, then go to *Data generation*.",
+        ],
+    },
+    "assumptions_editor": {
+        "purpose": "Fine-tune the assumptions that drive the simulation.",
+        "steps": [
+            "Set the **study window**, **number of policies**, and **expected basis**.",
+            "Set **claim targets** — the claim count each benefit should hit (keeps A/E ≈ 1).",
+            "Edit **control rows** (drift/vol/shocks/IP recovery) in the table, then **Apply**.",
+            "Load/save YAML via **File I/O**; press **Apply** after each change (not auto-saved).",
+        ],
+    },
+    "data_generation": {
+        "purpose": "Run the deterministic pipeline to create the dataset you will analyse.",
+        "steps": [
+            "Tick **Quick run** for a fast 20,000-policy sample (untick for the full book).",
+            "Click **Generate** — the whole page refreshes with the new result.",
+            "Optionally **Save store** to disk to reload it later on *Data loading*.",
+            "Generation is deterministic (fixed seed): same assumptions give the same output.",
+        ],
+    },
+    "data_loading": {
+        "purpose": "Reload a dataset saved with `experience generate --out DIR` (or *Save store*).",
+        "steps": [
+            "Enter the store directory (default `artifacts/store`).",
+            "Click **Load store** — the analysis pages switch to the loaded data.",
+        ],
+    },
+    "lapse": {
+        "purpose": "Inspect (and switch on/off) the benefit-level premium lapse model.",
+        "steps": [
+            "View base annual lapse rates and multiplier maps (age, gender, occupation, smoker).",
+            "Click **Disable lapse** / **Reset lapse to default** to change the model.",
+            "The **Lapse outcomes** table shows how many policies lapsed in the current dataset.",
+        ],
+    },
+    "rate_tables": {
+        "purpose": "Read the two independent rate layers behind the simulation.",
+        "steps": [
+            "*Layer A (base rates)* drives **actuals**: incidence by age, occupation, recovery.",
+            "*Layer B (actuarial assumptions)* drives the **expected** basis used for A/E.",
+            "By default Layer B = Layer A, so baseline A/E ≈ 1. Diverge them to watch A/E move.",
+        ],
+    },
+    "reports": {
+        "purpose": "Export A/E charts (PNG), A/E tables (CSV) and a summary JSON.",
+        "steps": [
+            "Set the **output directory** (default `artifacts/report`).",
+            "Click **Generate report** — PNG charts, CSV tables and `summary.json`.",
+        ],
+    },
+    "ae_analysis": {
+        "purpose": "The main view: Actual vs Expected (A/E) for incidence and IP termination.",
+        "steps": [
+            "Pick a **benefit** to see claim count and overall A/E (≈1.0 = matches assumptions).",
+            "Read the charts: **A/E by year** (trend) and **A/E by age** (age gradient).",
+            "The **Detail** table is the full age × gender × year grid.",
+            "For **IP only**, termination A/E compares observed return-to-work rates vs assumed.",
+        ],
+    },
+    "analysis_claims": {
+        "purpose": "Inspect the individual claim records that were generated.",
+        "steps": [
+            "Pick a **benefit** to see its claim count and **outcome distribution**.",
+            "Scroll **Claim records** for per-claim detail (diagnosis, onset, duration, reason).",
+        ],
+    },
+    "analysis_exposure": {
+        "purpose": "Inspect the policy book (exposure) that the claims were drawn from.",
+        "steps": [
+            "See the **policy count** and the **study window**.",
+            "*Demographics* — gender, occupation, smoker, channel distributions.",
+            "*Policy terms* — issue/expiry year profiles. *Lapse outcomes* / *Data* — raw frame.",
+        ],
+    },
+    "analysis_rates": {
+        "purpose": "View the benchmark (expected-basis) grid stored with the dataset.",
+        "steps": [
+            "Pick a **benefit** to see the age/gender benchmark cells used for its A/E.",
+        ],
+    },
+}
+
+
+def render_page_guide(key: str) -> None:
+    """Show a “How to use this page” expander for the given page key."""
+    guide = PAGE_GUIDES.get(key)
+    if guide is None:
+        return
+    with st.expander("💡 How to use this page", expanded=True):
+        st.markdown(f"**{guide['purpose']}**")
+        for step in guide["steps"]:
+            st.markdown(f"- {step}")
+
+
 def _as_date(value: Any, default: date) -> date | None:
     """Coerce a data_editor cell (Timestamp/str/NaT) to a date, else None."""
     if isinstance(value, date):

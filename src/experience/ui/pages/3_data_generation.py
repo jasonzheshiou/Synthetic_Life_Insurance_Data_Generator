@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import streamlit as st
 
-from experience import ExperienceError, save_store
+from experience import ExperienceError, make_output_dir, save_store
 from experience.ui.store import ensure_assumptions, run_generation, summary_frame
-from experience.ui.widgets.controls import render_sidebar
+from experience.ui.widgets.controls import render_page_guide, render_sidebar
 
 render_sidebar()
 st.title("Data generation")
+render_page_guide("data_generation")
 st.caption(
     "Runs the deterministic pipeline for the current assumptions (sidebar). "
     "Same seed implies identical output."
@@ -31,9 +32,12 @@ if result is not None:
     st.dataframe(summary_frame(result.summary))
 
     st.subheader("Save store")
-    out_dir = st.text_input("Output directory", value="artifacts/store")
+    base_dir = st.text_input("Output directory", value="artifacts/store")
     if st.button("Save store"):
         try:
+            preset = st.session_state.get("sidebar_preset", "")
+            preset = None if preset in ("", "(keep current)") else preset
+            out_dir = make_output_dir(base_dir, assumptions, preset)
             save_store(result.store, out_dir)
             st.success(f"Store saved to {out_dir}")
         except ExperienceError as exc:

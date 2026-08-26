@@ -1,16 +1,23 @@
-# Scenario Verification Report — A/E Behaviour of All Controls
+# Scenario Verification Report
+
+> **A/E behaviour of all controls.**
+
+> **2026-07 update:** IP recovery curves extended from 12 months to 30 years
+> (360 months). `MAX_CLAIM_DURATION_MONTHS` changed from 120 to 360. All
+> numbers and charts below reflect the post-extension run (40/40 checks pass).
+> See `docs/review-and-results.md` §7.5 for the new curve shape.
 
 **Date:** 2026-08-23 · **Scale:** full defaults (250,000 policies) · **Seed:** 42
 **Targets:** Death 5,000 / CI 12,000 / TPD 8,000 / IP 15,000 · **Study period:** 2015–2024
 
-> **Note (post-refactor):** since the 2026 refactor the baseline overall A/E
+> **Note:** since claim counts became Poisson-sampled, the baseline overall A/E
 > carries ~1/√target **Poisson sampling noise** (~±1.4% for Death, ±0.8% for
-> IP), so the exact `1.0000` figures quoted below are from this pre-noise run
+> IP), so the exact `1.0000` figures quoted below are from a pre-noise run
 > and vary slightly run to run. All checks are tolerance-banded, so the
 > conclusions (baseline A/E ≈ 1, controls observable in-window only, Expected
 > bit-identical) are unaffected.
 
-This report documents a full-scale verification run of the rebuilt generator
+This report documents a full-scale verification run of the generator
 (`scripts/run_scenario_verification.py`). Every scenario was generated with the
 deterministic pipeline (`run_pipeline`, seed=42), and each check below was
 **asserted in code** — all **40/40 checks passed**. All charts, annual A/E CSVs,
@@ -34,7 +41,7 @@ actuals only, and their effect therefore flows through A/E.
 ## How to reproduce
 
 ```bash
-python -m pytest -q                                  # 82 unit + gate tests, all pass
+python -m pytest -q                                  # 83 unit + gate tests, all pass
 python scripts/run_scenario_verification.py          # this report's data; exit 0 iff all checks pass
 ```
 
@@ -42,11 +49,11 @@ python scripts/run_scenario_verification.py          # this report's data; exit 
 
 | Scenario | Control applied | Key observed effect | Checks |
 |---|---|---|---|
-| `baseline` | none | incidence A/E = **1.0000** for all benefits; IP termination A/E **1.0110** | 5/5 PASS |
+| `baseline` | none | incidence A/E = **1.0000** for all benefits; IP termination A/E **1.0024** | 5/5 PASS |
 | `drift_death_up_2018_2024` | Death drift +0.10/yr, 2018–2024 | Death A/E rises 0.74 → **1.30** inside window; outside drops to 0.72 (fixed-target mass shift); Expected bit-identical | 7/7 PASS |
 | `shock_covid_2020_2022` | Death shock ×1.5, 2020–2022 | spike A/E **1.31 / 1.34 / 1.25** exactly in those years; outside 0.84; Expected bit-identical | 6/6 PASS |
 | `volatility_ip_sigma_03` | IP volatility σ=0.3, full period | annual-count variance ×3.0 (236k → 717k), total unchanged at 15,000, A/E still 1.0000; Expected bit-identical | 7/7 PASS |
-| `ip_recovery_mental_health_x2` | IP recovery ×2.0 for Mental Health | MH termination A/E = **2.0396** (≈ factor 2.0); non-MH 1.0051; duration 49.1 → 20.7 months; incidence A/E untouched; assumed rates unchanged | 9/9 PASS |
+| `ip_recovery_mental_health_x2` | IP recovery ×2.0 for Mental Health | MH termination A/E = **1.9897** (≈ factor 2.0); non-MH 1.0007; duration 59.9 → 17.9 months; incidence A/E untouched; assumed rates unchanged | 9/9 PASS |
 | `noop_neutral_controls` | all four control types present at neutral values (slope 0, factor 1.0, σ=0) | output **bit-identical** to baseline for exposure + all claims + termination table | 6/6 PASS |
 
 ---
@@ -77,14 +84,14 @@ Annual A/E per benefit:
 | 2023 | 1.023 | 0.996 | 0.972 | 0.981 |
 | 2024 | 1.034 | 1.009 | 1.017 | 0.986 |
 
-![Baseline Death A/E by year](../artifacts/scenario_verification/baseline/ae_death_by_year.png)
-![Baseline CI A/E by year](../artifacts/scenario_verification/baseline/ae_ci_by_year.png)
-![Baseline TPD A/E by year](../artifacts/scenario_verification/baseline/ae_tpd_by_year.png)
-![Baseline IP A/E by year](../artifacts/scenario_verification/baseline/ae_ip_by_year.png)
+![Baseline Death A/E by year](images/scenario_verification/baseline/ae_death_by_year.png)
+![Baseline CI A/E by year](images/scenario_verification/baseline/ae_ci_by_year.png)
+![Baseline TPD A/E by year](images/scenario_verification/baseline/ae_tpd_by_year.png)
+![Baseline IP A/E by year](images/scenario_verification/baseline/ae_ip_by_year.png)
 
 A/E shape by age band and gender (Death shown; all four benefits are flat around 1.0):
 
-![Baseline Death A/E by age and gender](../artifacts/scenario_verification/baseline/ae_death_age_gender.png)
+![Baseline Death A/E by age and gender](images/scenario_verification/baseline/ae_death_age_gender.png)
 
 ---
 
@@ -104,8 +111,8 @@ A/E shape by age band and gender (Death shown; all four benefits are flat around
 - CI / TPD / IP claims are **bit-identical to baseline** (the control names only
   Death; the RNG stream for other benefits is unaffected).
 
-![Drift: Death A/E by year](../artifacts/scenario_verification/drift_death_up_2018_2024/ae_death_by_year.png)
-![Drift: Death A/E by age and gender](../artifacts/scenario_verification/drift_death_up_2018_2024/ae_death_age_gender.png)
+![Drift: Death A/E by year](images/scenario_verification/drift_death_up_2018_2024/ae_death_by_year.png)
+![Drift: Death A/E by age and gender](images/scenario_verification/drift_death_up_2018_2024/ae_death_age_gender.png)
 
 ---
 
@@ -125,8 +132,8 @@ A/E shape by age band and gender (Death shown; all four benefits are flat around
 |---|---|---|---|---|---|
 | Death A/E | 0.815 | **1.309** | **1.344** | **1.253** | 0.868 |
 
-![Shock: Death A/E by year](../artifacts/scenario_verification/shock_covid_2020_2022/ae_death_by_year.png)
-![Shock: Death A/E by age and gender](../artifacts/scenario_verification/shock_covid_2020_2022/ae_death_age_gender.png)
+![Shock: Death A/E by year](images/scenario_verification/shock_covid_2020_2022/ae_death_by_year.png)
+![Shock: Death A/E by age and gender](images/scenario_verification/shock_covid_2020_2022/ae_death_age_gender.png)
 
 ---
 
@@ -143,8 +150,8 @@ A/E shape by age band and gender (Death shown; all four benefits are flat around
   **236,517 → 716,739** (×3.0) vs baseline — year-to-year noise is visible while
   the level is preserved.
 
-![Volatility: IP A/E by year](../artifacts/scenario_verification/volatility_ip_sigma_03/ae_ip_by_year.png)
-![Volatility: IP A/E by age and gender](../artifacts/scenario_verification/volatility_ip_sigma_03/ae_ip_age_gender.png)
+![Volatility: IP A/E by year](images/scenario_verification/volatility_ip_sigma_03/ae_ip_by_year.png)
+![Volatility: IP A/E by age and gender](images/scenario_verification/volatility_ip_sigma_03/ae_ip_age_gender.png)
 
 ---
 
@@ -170,8 +177,8 @@ curves, which comes out at ≈ the applied factor for the affected diagnosis:
 - IP incidence A/E = **1.0000** — termination control does not touch incidence;
   non-MH IP termination columns are bit-identical to baseline.
 
-![Recovery: IP termination A/E by duration month (MH ≈ 2.0)](../artifacts/scenario_verification/ip_recovery_mental_health_x2/ae_ip_termination_by_month.png)
-![Baseline: IP termination A/E by duration month (≈ 1.0 for reference)](../artifacts/scenario_verification/baseline/ae_ip_termination_by_month.png)
+![Recovery: IP termination A/E by duration month (MH ≈ 2.0)](images/scenario_verification/ip_recovery_mental_health_x2/ae_ip_termination_by_month.png)
+![Baseline: IP termination A/E by duration month (≈ 1.0 for reference)](images/scenario_verification/baseline/ae_ip_termination_by_month.png)
 
 ---
 

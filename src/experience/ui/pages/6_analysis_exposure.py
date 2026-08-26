@@ -6,10 +6,11 @@ import pandas as pd
 import streamlit as st
 
 from experience.ui.store import lapse_outcomes, require_views
-from experience.ui.widgets.controls import render_sidebar
+from experience.ui.widgets.controls import render_page_guide, render_sidebar
 
 render_sidebar()
 st.title("Exposure analysis")
+render_page_guide("analysis_exposure")
 views = require_views()
 exposure = views.exposure
 

@@ -125,6 +125,7 @@ def _load_assumptions(path: Path | None):
 
 
 def _cmd_generate(args: argparse.Namespace) -> int:
+    from experience.application.naming import make_output_dir
     from experience.application.orchestrator import run_pipeline
     from experience.io.storage import save_store
 
@@ -132,13 +133,16 @@ def _cmd_generate(args: argparse.Namespace) -> int:
         from experience.presets import load_preset
 
         assumptions = load_preset(args.preset)
+        preset_name = args.preset
     else:
         assumptions = _load_assumptions(args.assumptions)
-    report_dir = args.out / "artifacts" if args.report else None
+        preset_name = None
+    out = make_output_dir(args.out, assumptions, preset_name)
+    report_dir = out / "artifacts" if args.report else None
     result = run_pipeline(assumptions, report_dir=report_dir)
-    save_store(result.store, args.out)
+    save_store(result.store, out)
     print(json.dumps(result.summary, indent=2))
-    print(f"Store saved to {args.out}")
+    print(f"Store saved to {out}")
     return 0
 
 

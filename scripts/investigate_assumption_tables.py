@@ -246,18 +246,23 @@ def section4_diagnosis_mix(base: BaseRates, results: list[dict]) -> None:
 def section5_ip_recovery(base: BaseRates, act: ActuarialAssumptions, results: list[dict]) -> None:
     print("== 5. IP termination (recovery) curves by diagnosis ==")
     curves = act.assumed_recovery_curves[BenefitType.IP]
-    fig, ax = plt.subplots(figsize=(9, 4.8))
+    fig, ax = plt.subplots(figsize=(11, 5.5))
     for dx, curve in curves.items():
-        ax.plot(range(len(curve)), curve, marker="o", label=f"B: {dx.value}")
+        ax.plot(range(len(curve)), curve, label=f"B: {dx.value}")
     for dx, curve in base.base_recovery_curves[BenefitType.IP].items():
-        ax.plot(range(len(curve)), curve, linestyle="--", marker="x", label=f"A: {dx.value}")
+        ax.plot(range(len(curve)), curve, linestyle="--", alpha=0.4, label=f"A: {dx.value}")
+    # Phase boundaries
+    for m, label in [(12, "Year 1"), (24, "Year 2"), (60, "Year 5")]:
+        ax.axvline(m, color="grey", linestyle=":", alpha=0.5)
+        ax.text(m + 1, ax.get_ylim()[1] * 0.95, label, fontsize=7, color="grey")
     ax.set_title(
-        "IP monthly recovery/return-to-work rate by claim duration month (A = B by default)"
+        "IP monthly recovery/return-to-work rate by claim duration month — 30 years (A = B by default)"
     )
     ax.set_xlabel("Duration month (0-based)")
     ax.set_ylabel("Monthly recovery rate")
+    ax.set_xlim(-2, 362)
     ax.grid(alpha=0.3)
-    ax.legend(fontsize=7)
+    ax.legend(fontsize=7, loc="upper right")
     fig.tight_layout()
     fig.savefig(OUT / "recovery_curves_ip.png", dpi=120)
     plt.close(fig)

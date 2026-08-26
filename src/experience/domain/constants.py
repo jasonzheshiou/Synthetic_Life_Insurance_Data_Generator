@@ -164,8 +164,8 @@ TPD_DEFINITION_WEIGHTS = [0.60, 0.15, 0.25]
 IP_WAITING_WEIGHTS = [0.15, 0.35, 0.30, 0.15, 0.05]
 IP_BENEFIT_PERIOD_WEIGHTS = [0.20, 0.35, 0.25, 0.10, 0.05, 0.05]
 
-#: Maximum claim duration in months (schema cap).
-MAX_CLAIM_DURATION_MONTHS = 120
+#: Maximum claim duration in months (schema cap) — 30 years.
+MAX_CLAIM_DURATION_MONTHS = 360
 
 
 # ============================================================================

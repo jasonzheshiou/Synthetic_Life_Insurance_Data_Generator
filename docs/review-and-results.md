@@ -2,7 +2,7 @@
 
 **Date:** 2026-08-24 · **Scope:** whole-project review, A/E verification, architecture and control investigation, usage documentation.
 
-This report records a from-scratch review of the rebuilt generator, the issues found and fixed, the measured A/E results (all four benefits + IP termination), the two-layer architecture verification, and how every control knob moves A/E. The companion guides are [usage.md](usage.md), [assumptions-reference.md](assumptions-reference.md) and [scenario-verification-report.md](scenario-verification-report.md).
+This report records a whole-project review, the issues found and fixed, the measured A/E results (all four benefits + IP termination), the actuals-vs-expected architecture verification, and how every control knob moves A/E. The companion guides are [usage.md](usage.md), [assumptions-reference.md](assumptions-reference.md) and [scenario-verification-report.md](scenario-verification-report.md).
 
 Every number below was produced by running the actual pipeline (seed 42, Python 3.12.10). Graphs are written by the headless reporting module into [`../artifacts/report/`](../artifacts/report/).
 
@@ -12,7 +12,7 @@ Every number below was produced by running the actual pipeline (seed 42, Python 
 
 | Check | Result |
 |---|---|
-| Test suite | **79/79 pass** (incl. 2 verification-gate tests) |
+| Test suite | **83/83 pass** (incl. 2 verification-gate tests) |
 | Lint gate (`ruff check src tests`) | **clean** (was 27 errors before this review) |
 | Format gate (`ruff format --check src tests`) | **clean** (17 files were unformatted) |
 | Type gate (`mypy src`) | **clean** (was an internal error + 12 typed errors) |
@@ -59,9 +59,9 @@ with numpy 2.4 stubs) and reported 12 type errors in `ui/widgets/controls.py`
 `["streamlit", "streamlit.*", "plotly", "plotly.*"]`. **`mypy src` is now clean.**
 
 ### 2.5 Packaging — dangling `readme`
-`pyproject.toml` declared `readme = "HANDOVER.md"` but that file does not exist
-anywhere in the repo, so `pip install -e .` failed. A root `README.md` was added
-and the key changed to `readme = "README.md"`. **`pip install -e .` verified.**
+`pyproject.toml` declared a readme file that did not exist anywhere in the repo,
+so `pip install -e .` failed. The key was corrected to point at the actual root
+`README.md`. **`pip install -e .` verified.**
 
 ### 2.6 `standard_mortality` preset semantics (documented, not a code bug)
 The preset is a Layer-B fragment with `calibrate_to_target: false`. Because the
@@ -137,7 +137,7 @@ changes** — a property the verification suite asserts explicitly
 (`expected_unchanged_*` checks in every scenario, plus
 `tests/test_rates.py::test_tweak_base_rates_only_moves_actuals` and
 `test_tweak_actuarial_only_moves_expected`). Both layers default to the same
-ported tables, so baseline A/E ≈ 1.0 by construction.
+rate tables, so baseline A/E ≈ 1.0 by construction.
 
 ---
 
@@ -170,15 +170,15 @@ Annual incidence A/E (sampling noise only):
 | 2023 | 1.018 | 0.998 | 1.012 | 0.998 |
 | 2024 | 0.987 | 1.005 | 0.981 | 1.002 |
 
-![Baseline Death A/E by year](../artifacts/report/ae_death_by_year.png)
-![Baseline CI A/E by year](../artifacts/report/ae_ci_by_year.png)
-![Baseline TPD A/E by year](../artifacts/report/ae_tpd_by_year.png)
-![Baseline IP A/E by year](../artifacts/report/ae_ip_by_year.png)
+![Baseline Death A/E by year](images/report/ae_death_by_year.png)
+![Baseline CI A/E by year](images/report/ae_ci_by_year.png)
+![Baseline TPD A/E by year](images/report/ae_tpd_by_year.png)
+![Baseline IP A/E by year](images/report/ae_ip_by_year.png)
 
 A/E by 5-year age band × gender (Death shown; the other three are flat around
 1.0 in the well-populated bands):
 
-![Baseline Death A/E by age and gender](../artifacts/report/ae_death_age_gender.png)
+![Baseline Death A/E by age and gender](images/report/ae_death_age_gender.png)
 
 ### 4.2 Caveat: thin exposure at ages 65+
 A/E spikes to ~10–20 in the 65–69 age band for **all** benefits. This is **not a
@@ -203,7 +203,7 @@ Overall **1.0009**. By diagnosis category (baseline):
 All ≈ 1.0. The duration-month profile oscillates around 1.0 with sampling noise
 and becomes erratic at very high months where exposure is thin:
 
-![Baseline IP termination A/E by duration month](../artifacts/report/ae_ip_termination_by_month.png)
+![Baseline IP termination A/E by duration month](images/report/ae_ip_termination_by_month.png)
 
 ---
 
@@ -280,7 +280,7 @@ streamlit/plotly imports):
 | **Assumptions editor** | seed, study period, n_policies, targets |
 | **Controls** (widgets) | typed editors for drift / volatility / shocks / ip_recovery |
 | **Presets** | pick a preset and load it into the session |
-| **Lapse** | view/edit the benefit-level lapse model |
+| **Lapse** | view/edit the benefit-level lapse model (placeholder) |
 | **Rate tables** | Layer A + Layer B incidence/occupation/recovery tables |
 | **Benchmark tables** | the expected-basis grid per benefit |
 | **A/E analysis** | incidence + termination A/E tables and charts |
@@ -337,34 +337,53 @@ All < 1.0 → females experience lower incidence on every line.
 White Collar = reference 1.0; Hazardous highest for Death/CI/TPD (3.5 / 2.5 / 4.5);
 for **IP the gradient is inverted** — Professional 1.2, Hazardous 1.6 — reflecting
 income-protection being driven by occupational stress/time off rather than
-physical hazard. **Verdict: plausible by design** (matches the original).
+physical hazard. **Verdict: plausible by design.**
 
 ### 7.4 Diagnosis mix (Layer A claim attribution)
 
 | Diagnosis | CI | TPD | IP |
 |---|---|---|---|
-| Musculoskeletal | 0.28 | 0.28 | 0.25 |
-| Mental Health | 0.22 | 0.22 | **0.35** |
-| Cancer | 0.20 | 0.20 | 0.12 |
-| Cardiovascular | 0.12 | 0.12 | 0.08 |
-| Neurological | 0.06 | 0.06 | — |
+| Musculoskeletal | — | 0.28 | 0.25 |
+| Mental Health | — | 0.22 | **0.35** |
+| Cancer | **0.48** | 0.20 | 0.12 |
+| Cardiovascular | 0.22 | 0.12 | 0.08 |
+| Neurological | 0.08 | 0.06 | — |
 | Injury/Accident | 0.07 | 0.07 | 0.10 |
-| Other | 0.05 | 0.05 | 0.10 |
+| Other | 0.15 | 0.05 | 0.10 |
 
-IP is Mental-Health heavy (0.35), CI/TPD musculoskeletal/cancer heavy.
-**Verdict: plausible** for income-protection vs lump-sum benefits.
+IP is Mental-Health heavy (0.35); CI is Cancer-led; TPD is musculoskeletal /
+mental-health led. **Verdict: plausible** for income-protection vs lump-sum
+benefits.
 
 ### 7.5 IP recovery curves (termination assumption), monthly rate by duration
 
-| Duration | Mental Health | Injury/Accident | Cancer |
-|---|---|---|---|
-| 0 | 0.15 | **0.25** | 0.08 |
-| 6 | 0.04 | 0.05 | 0.02 |
-| 11 | 0.01 | 0.015 | 0.005 |
+30-year (360-month) curves with a smooth declining shape across four phases:
 
-All curves non-increasing in duration; Injury/Accident fastest to resolve,
-Cancer slowest. **Verdict: plausible** (acute injuries recover early, chronic
-illness slowly).
+| Phase | Duration | Overall monthly rate |
+|---|---|---|
+| Year 1 | months 0-11 | ~10% (highest at month 0, decreasing) |
+| Year 2 | months 12-23 | ~5% |
+| Years 3-5 | months 24-59 | ~1% (declining toward 0.5%) |
+| Year 5+ | months 60-359 | ~0.5% (flat long-tail plateau) |
+
+Representative values by diagnosis:
+
+| Duration | Injury/Accident | Musculoskeletal | Mental Health | Other | Cardiovascular | Cancer |
+|---|---|---|---|---|---|---|
+| 0 | **0.22** | 0.18 | 0.14 | 0.11 | 0.095 | 0.075 |
+| 11 | 0.13 | 0.11 | 0.08 | 0.07 | 0.06 | 0.05 |
+| 12 | 0.10 | 0.08 | 0.06 | 0.05 | 0.045 | 0.035 |
+| 23 | 0.06 | 0.05 | 0.04 | 0.035 | 0.03 | 0.025 |
+| 24 | 0.019 | 0.016 | 0.013 | 0.011 | 0.009 | 0.007 |
+| 59 | 0.009 | 0.008 | 0.007 | 0.006 | 0.005 | 0.004 |
+| 60+ | 0.008 | 0.007 | 0.006 | 0.005 | 0.004 | 0.003 |
+
+All curves monotonically non-increasing; Injury/Accident fastest to resolve,
+Cancer slowest. **Verdict: plausible** — acute injuries recover early with a
+higher initial hazard, chronic conditions (cancer, cardiovascular) have lower
+but more persistent long-tail recovery rates. The flat 0.3-0.8% plateau from
+year 5 onward models the small but non-zero probability of eventual return to
+work for long-term claims.
 
 ### 7.6 Overall verdict
 
@@ -381,7 +400,7 @@ appropriate for a life-insurance claims-experience generator.
 
 ```bash
 pip install -e ".[dev]"
-python -m pytest -q                     # 79 passed
+python -m pytest -q                     # 83 passed
 python -m pytest -q -m verification     # 2 passed (pre-UI gate)
 ruff check src tests                    # clean
 ruff format --check src tests           # clean
@@ -394,11 +413,11 @@ Report artifacts (this run): [`../artifacts/report/`](../artifacts/report/)
 
 ---
 
-## 9. 2026 refactor (code reuse & standards pass)
+## 9. 2026 code-quality & standards pass
 
-Post-rebuild review pass (`docs/review-and-results.md` §9 was written during the
-refactor; the changes below were verified with `make lint typecheck test` plus
-`python scripts/run_scenario_verification.py`):
+This section was written during a code-quality pass; the changes below were
+verified with `make lint typecheck test` plus
+`python scripts/run_scenario_verification.py`:
 
 ### Dead code removed
 - `simulation/rates.base_rate_per_1000` (unused wrapper).
@@ -410,11 +429,10 @@ refactor; the changes below were verified with `make lint typecheck test` plus
   import `simulation.benchmarks.expected_counts` directly).
 
 ### Data-contract fix
-- **CI diagnosis mix** is now its own ported table (`CI_DIAGNOSIS_MIX_RAW`,
-  from the original `CI_DIAGNOSIS_CATEGORIES`: Cancer 0.48 / Cardiovascular
-  0.22 / Neurological 0.08 / Injury/Accident 0.07 / Other 0.15) instead of
-  reusing the TPD mix. CI claims previously carried TPD's
-  musculoskeletal/mental-health mix.
+- **CI diagnosis mix** is now its own dedicated table
+  (`CI_DIAGNOSIS_MIX_RAW`: Cancer 0.48 / Cardiovascular 0.22 / Neurological
+  0.08 / Injury/Accident 0.07 / Other 0.15) instead of reusing the TPD mix.
+  CI claims previously carried TPD's musculoskeletal/mental-health mix.
 
 ### Deduplication (one source of truth each)
 - `simulation/grid.py::PolicyYearGrid` — the (policy x study-year) in-force
@@ -447,11 +465,11 @@ refactor; the changes below were verified with `make lint typecheck test` plus
   only; every cell's expected count is identical to the baseline run.
 - `test_sync_restores_baseline_ae_after_base_tweak` — the documented "one-off
   re-anchor" (Layer B := Layer A) restores A/E to ~1 without touching actuals.
-- `test_ci_diagnosis_mix_matches_original_weights` — pins the ported CI mix.
+- `test_ci_diagnosis_mix_matches_original_weights` — pins the CI diagnosis mix.
 
 ### 9.1 Baseline A/E noise (Poisson actuals)
 
-Following the refactor, baseline **overall A/E now carries natural Poisson
+Following this change, baseline **overall A/E now carries natural Poisson
 sampling noise** instead of being pinned to exactly 1.0:
 
 - `simulation/claims.generate_claims` draws the total claim count from

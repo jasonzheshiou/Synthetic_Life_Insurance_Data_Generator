@@ -2,8 +2,9 @@
 
 Deterministic, pure-Python generator for life-insurance claims experience data
 (Death / CI / TPD / IP) with actuarial A/E analysis. This guide covers running
-the app from the CLI or Python, configuring assumptions, and setting up the
-date-bounded controls (drift, volatility, shocks, IP recovery).
+the app from the CLI or the interactive **Streamlit dashboard**, configuring
+assumptions, and setting up the date-bounded controls (drift, volatility,
+shocks, IP recovery).
 
 **Core guarantees**
 
@@ -18,28 +19,69 @@ date-bounded controls (drift, volatility, shocks, IP recovery).
 
 ## 1. Installation
 
+You need **Python 3.11 or newer** and a terminal (Command Prompt / PowerShell /
+bash). Run this single command:
+
 ```bash
-pip install -e ".[dev]"     # runtime + pytest/ruff/mypy/matplotlib
-# or, for generation only:
-pip install -e .
+pip install -e ".[dev]"
 ```
 
-Requires Python ≥ 3.11. After an editable install the `experience` console
-command is available; otherwise use `python -m experience.application.cli`.
+What this does, in plain English:
+
+- `pip install` installs Python packages.
+- `-e` = **editable**: it installs this folder as a package but keeps pointing at
+  the source code here, so edits take effect without reinstalling.
+- `.[dev]` = "this project, plus the `dev` extras" — the test/lint/type tools and
+  the Streamlit/Plotly packages the dashboard needs.
+
+Minimal alternatives:
+
+```bash
+pip install -e .          # runtime only (no dashboard, no dev tools)
+pip install -e ".[ui]"    # runtime + dashboard, no dev/test tools
+```
+
+**Where the `experience` command comes from.** `pip install` also creates a
+command-line entry point named `experience` (a "console script" defined in
+`pyproject.toml`). That is why you can type `experience ...` afterwards. If it is
+not found in your terminal, use the equivalent
+`python -m experience.application.cli ...` instead — the commands are identical.
+
+Check it worked:
+
+```bash
+experience list-presets
+```
 
 ## 2. Quick start (CLI)
 
+Generate your first dataset:
+
 ```bash
-# Generate a full run with default assumptions (seed=42, 250k policies) and save it
 experience generate --out data/run1
+```
 
-# With custom assumptions + A/E charts
-experience generate --assumptions examples/assumptions.yaml --out data/run2 --report
+This builds a full synthetic dataset with the default settings (seed 42, 250,000
+policies, study years 2015–2024) and saves it into a new folder `data/run1`.
 
-# Inspect a saved run
-experience summary  --store data/run2     # claim counts + overall A/E per benefit
-experience analyze  --store data/run2 --report   # recompute A/E, write charts
-experience validate --store data/run2     # check column contracts (non-zero exit on failure)
+Add `--report` to also write A/E charts, CSV tables and `summary.json`:
+
+```bash
+experience generate --out data/run2 --report
+```
+
+Use your own settings from a YAML/JSON assumptions file:
+
+```bash
+experience generate --assumptions examples/assumptions.yaml --out data/run3 --report
+```
+
+Inspect a saved run:
+
+```bash
+experience summary  --store data/run2           # claim counts + overall A/E per benefit
+experience analyze  --store data/run2 --report  # recompute A/E, write charts
+experience validate --store data/run2           # check the data files are well-formed
 ```
 
 `generate` prints a JSON summary to stdout:
@@ -63,6 +105,101 @@ counts and A/E values vary run to run (same seed ⇒ same values); IP has an
 additional `overall_termination_ae` — observed monthly recovery/return-to-work
 experience vs the assumed recovery-rate curves (see §8.3). Death, CI and TPD are
 single-event benefits and carry no termination measure.
+
+## 2a. Streamlit dashboard (interactive UI)
+
+The same generator and analysis can be driven from a browser instead of the
+CLI. The dashboard is a **thin wrapper** — it only presents what the core
+computes, and shares the exact same deterministic pipeline, so numbers match
+the CLI run-for-run.
+
+### Launching
+
+There are two equivalent ways to start the Streamlit dashboard:
+
+1. **The project's shortcut** (recommended):
+
+```bash
+experience ui
+```
+
+2. **The standard Streamlit command** (same thing, written out):
+
+```bash
+streamlit run src/experience/ui/main.py
+```
+
+`experience ui` is just a shortcut that runs the `streamlit run ...` line for
+you. Both open `http://localhost:8501` in your browser.
+
+Extra options:
+
+```bash
+experience ui --headless   # start the server, but don't open a browser (server / WSL / SSH)
+experience ui --port 8502  # use a different port
+experience ui --dry-run    # just print the streamlit command it would run
+```
+
+The dashboard needs Streamlit + Plotly — included in the recommended
+`pip install -e ".[dev]"` (or `pip install -e ".[ui]"`).
+
+### The workflow (what to do, in order)
+
+1. **Pick a starting point** — in the sidebar choose a **Preset** (or keep the
+   defaults) and press **Apply preset**. `baseline` is the clean default.
+2. **Tweak assumptions (optional)** — on the **Assumptions editor** page change
+   the study window, claim targets, and the date-bounded controls, pressing
+   **Apply** after each change.
+3. **Generate** — press **Generate now** in the sidebar (or the *Data
+   generation* page). This builds the deterministic dataset in-session.
+4. **Analyse** — go to **A/E analysis** to read incidence A/E per benefit plus
+   the IP termination A/E.
+5. **Drill down** — *Claims analysis*, *Exposure analysis*, *Benchmark tables*,
+   *Rate tables*.
+6. **Export / revisit** — *Headless reports* writes PNG + CSV + JSON to disk;
+   *Data loading* reloads a saved store later.
+
+> The **Home** page repeats this workflow and links to every tab, and every page
+> has a **“💡 How to use this page”** box at the top.
+
+### The sidebar (present on every page)
+
+| Control | What it does |
+|---|---|
+| **Preset** dropdown + **Apply preset** | Load a registered assumptions file (or keep the current one). |
+| seed / study window / policies caption | Read-only summary of the active assumptions. |
+| **Generate now** | Run the pipeline for the current assumptions and refresh the app. |
+| **Clear dataset** | Drop the in-session result (and any loaded store). |
+
+### The pages
+
+| Page | Purpose |
+|---|---|
+| **Home** (Life Insurance Experience) | Getting-started guide: workflow, page map, key concepts, and a quick overview of the current dataset. |
+| **Presets** | Browse and load ready-made assumption files. |
+| **Assumptions editor** | Edit study window, claim targets, drift/volatility/shocks/IP-recovery controls; load/save assumptions as YAML. |
+| **Data generation** | Run the deterministic pipeline (quick 20k or full); save the store to disk. |
+| **Data loading** | Load a previously saved store (e.g. from `experience generate --out DIR`). |
+| **A/E analysis** | *Main view* — incidence A/E by year/age + full grid, and IP termination (recovery) A/E. |
+| **Claims analysis** | Per-benefit claim records and outcome distribution. |
+| **Exposure analysis** | The policy book: demographics, issue/expiry terms, lapse outcomes. |
+| **Benchmark tables** | The age/gender expected-basis grid stored with the dataset. |
+| **Rate tables** | Layer A (base actuals) vs Layer B (actuarial assumptions) tables. |
+| **Lapse model** | View/enable/disable the premium lapse model (placeholder at this stage). |
+| **Headless reports** | Re-run and export per-benefit A/E PNG charts + `summary.json`. |
+
+### Reading the results
+
+- **A/E ≈ 1.0** means the generated experience matches your assumptions.
+  Because Layer B (expected) defaults to Layer A (actuals), the baseline A/E is
+  ~1.0 by construction; it only moves when you (a) diverge Layer B from Layer A,
+  or (b) add controls that push the actuals away from the expected basis.
+- **Controls** (drift / volatility / shocks / IP recovery) touch *actuals only*,
+  so their effect shows up as A/E movement inside their date windows while the
+  expected denominator stays fixed. An IP-recovery factor of `F` on a diagnosis
+  shows up as termination A/E ≈ `F` for that diagnosis (see §6, §8.3).
+- Generation is **deterministic** (fixed seed), so the same assumptions always
+  reproduce the same dashboard numbers.
 
 ## 3. CLI reference
 
@@ -100,7 +237,7 @@ Layer B — ActuarialAssumptions (rates/actuarial.py)
 A/E = Actual (Layer A × knobs) ÷ Expected (Layer B only)
 ```
 
-- Both layers **default to the same ported tables**, so baseline A/E ≈ 1.0 by
+- Both layers **default to the same rate tables**, so baseline A/E ≈ 1.0 by
   construction.
 - Tweak them **independently**:
   - Edit the `base_rates:` / `actuarial_assumptions:` sections of your
@@ -362,17 +499,19 @@ and inspect the per-year A/E charts in `data/run/artifacts/`.
 
 ```
 DIR/
-├── exposure.parquet          # one row per policy (demographics, sums insured, issue/expiry)
-├── death_claims.parquet      # claim rows incl. outcome, decline reason
-├── ci_claims.parquet         # + diagnosis category/specific diagnosis
-├── tpd_claims.parquet        # + waiting/benefit period, definition (no termination fields)
-├── ip_claims.parquet         # + is_recovered, recovery_date, claim_duration_months, months_paid
+├── exposure.csv              # one row per policy (demographics, sums insured, issue/expiry)
+├── exposure.parquet          # same data, written when pyarrow is available
+├── death_claims.csv/.parquet # claim rows incl. outcome, decline reason
+├── ci_claims.csv/.parquet    # + diagnosis category/specific diagnosis
+├── tpd_claims.csv/.parquet   # + waiting/benefit period, definition (no termination fields)
+├── ip_claims.csv/.parquet    # + is_recovered, recovery_date, claim_duration_months, months_paid
 ├── benchmarks/               # per-benefit benchmark rate tables (Death/CI/TPD/IP)
 └── metadata.json             # seed, fingerprint, full assumptions block
 ```
 
-Parquet is used when pyarrow is available; CSV otherwise. `metadata.json` embeds
-the complete assumptions, so `analyze` can reproduce the exact A/E basis later.
+Every stored frame is written as CSV; parquet is written alongside when pyarrow
+is available. `metadata.json` embeds the complete assumptions, so `analyze` can
+reproduce the exact A/E basis later.
 
 ### A/E tables (`result.ae[benefit]`)
 
@@ -408,15 +547,17 @@ Per benefit: `ae_<benefit>_by_year.png` (incidence A/E over time),
 `ae_<benefit>_age_gender.png` (5-year age bands × gender), and for IP
 `ae_ip_termination_by_month.png` (termination A/E by duration month) —
 plus a `summary.json` with overall incidence **and** termination A/E plus claim
-counts. Charts are written by the headless reporting module only — never by the
-core library.
+counts. Matching CSV tables are also written: `ae_<benefit>.csv`,
+`ae_<benefit>_by_year.csv`, `ae_<benefit>_age_gender.csv`, and for IP
+`ae_ip_termination.csv` / `ae_ip_termination_by_month.csv`. Charts are written
+by the headless reporting module only — never by the core library.
 
 ## 9. Testing & verification
 
 ```bash
 make lint          # ruff check + format check over src/ tests/
 make typecheck     # mypy over the package
-make test          # full pytest suite (82 tests)
+make test          # full pytest suite (83 tests)
 pytest -m verification   # pre-UI verification gate only
 python scripts/run_scenario_verification.py   # full-scale scenario report (40 checks, artifacts/)
 ```

@@ -9,6 +9,7 @@ from experience.ui.store import ASSUMPTIONS_KEY, ensure_assumptions
 from experience.ui.widgets.controls import (
     drift_editor,
     recovery_editor,
+    render_page_guide,
     render_sidebar,
     shocks_editor,
     volatility_editor,
@@ -16,6 +17,7 @@ from experience.ui.widgets.controls import (
 
 render_sidebar()
 st.title("Assumptions editor")
+render_page_guide("assumptions_editor")
 assumptions = ensure_assumptions()
 
 with st.expander("Study & policies", expanded=True):

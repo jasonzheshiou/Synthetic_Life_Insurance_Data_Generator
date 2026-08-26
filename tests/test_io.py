@@ -57,6 +57,14 @@ def test_save_load_round_trip(saved_store) -> None:
     loaded.validate()
 
 
+def test_saved_store_contains_csv_files(saved_store) -> None:
+    _, _, out_dir = saved_store
+    for name in ("exposure", "death_claims", "ci_claims", "tpd_claims", "ip_claims"):
+        assert (out_dir / f"{name}.csv").exists(), f"missing {name}.csv"
+    for benefit in BenefitType:
+        assert (out_dir / "benchmarks" / f"{benefit.value}.csv").exists()
+
+
 def test_assumptions_recovered(saved_store) -> None:
     assumptions, _, out_dir = saved_store
     recovered = load_assumptions_from_store(out_dir)
@@ -102,7 +110,10 @@ def test_cli_generate_end_to_end(tmp_path, capsys: pytest.CaptureFixture[str]) -
     exit_code = main(["generate", "--assumptions", str(assumptions_file), "--out", str(out_dir)])
     assert exit_code == 0
 
-    loaded = load_store(out_dir)
+    # CLI now writes into a timestamped subdirectory under --out.
+    subdirs = [p for p in out_dir.iterdir() if p.is_dir()]
+    assert len(subdirs) == 1, f"Expected 1 subdirectory, got {subdirs}"
+    loaded = load_store(subdirs[0])
     assert len(loaded.exposure) == 300
     for benefit in BenefitType:
         # Actual counts follow ~Poisson(target) (sampling noise), so allow a

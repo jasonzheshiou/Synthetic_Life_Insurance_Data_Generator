@@ -1,8 +1,9 @@
-# Life Insurance Experience Generator (rebuild)
+# Life Insurance Experience Data Generator
 
 Deterministic, pure-Python generator for life-insurance claims experience data
-(Death / CI / TPD / IP) with actuarial A/E analysis. Rebuilt per `HANDOVER.md`
-from the original project: same rate tables and numbers, new architecture.
+(Death / CI / TPD / IP) with actuarial A/E analysis. It produces controllable,
+synthetic insurance experience so you can test machine-learning, AI, and
+data-analysis workflows against known ground truth.
 
 ## Core properties
 

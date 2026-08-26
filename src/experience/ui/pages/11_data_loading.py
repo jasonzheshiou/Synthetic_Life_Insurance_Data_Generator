@@ -6,10 +6,11 @@ import streamlit as st
 
 from experience import ExperienceError
 from experience.ui.store import STORE_DIR_KEY, active_views, summary_frame, views_from_store
-from experience.ui.widgets.controls import render_sidebar
+from experience.ui.widgets.controls import render_page_guide, render_sidebar
 
 render_sidebar()
 st.title("Data loading")
+render_page_guide("data_loading")
 st.caption(
     "Loads a store previously written by `experience generate --out DIR` (or Save store above)."
 )

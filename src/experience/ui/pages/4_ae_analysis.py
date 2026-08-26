@@ -7,10 +7,11 @@ import streamlit as st
 
 from experience import BenefitType, overall_termination_ae
 from experience.ui.store import ae_by_year_figure, require_views
-from experience.ui.widgets.controls import benefit_selector, render_sidebar
+from experience.ui.widgets.controls import benefit_selector, render_page_guide, render_sidebar
 
 render_sidebar()
 st.title("A/E analysis")
+render_page_guide("ae_analysis")
 views = require_views()
 
 benefit = benefit_selector("Benefit")

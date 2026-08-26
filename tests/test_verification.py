@@ -36,6 +36,9 @@ def _assert_report_written(report_dir: Path) -> dict:
         age_png = report_dir / f"ae_{benefit.value.lower()}_age_gender.png"
         assert year_png.exists(), f"missing {year_png}"
         assert age_png.exists(), f"missing {age_png}"
+        assert (report_dir / f"ae_{benefit.value.lower()}.csv").exists()
+        assert (report_dir / f"ae_{benefit.value.lower()}_by_year.csv").exists()
+        assert (report_dir / f"ae_{benefit.value.lower()}_age_gender.csv").exists()
     return summary
 
 

@@ -6,7 +6,7 @@ import streamlit as st
 
 from experience import BenefitType, ExperienceError, list_presets, load_preset
 from experience.ui.store import ASSUMPTIONS_KEY
-from experience.ui.widgets.controls import render_sidebar
+from experience.ui.widgets.controls import render_page_guide, render_sidebar
 
 PRESET_NOTES = {
     "baseline": "Defaults: seed 42, no controls, lapse enabled.",
@@ -18,6 +18,7 @@ PRESET_NOTES = {
 
 render_sidebar()
 st.title("Presets")
+render_page_guide("presets")
 st.caption("Registered assumption files under `presets/` (see `experience list-presets`).")
 
 selection = st.selectbox("Preset", list_presets())
