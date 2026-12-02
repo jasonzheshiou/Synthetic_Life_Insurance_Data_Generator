@@ -9,7 +9,9 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { frameFromRows, toCsv } from "../core/frames.js";
 
 export function Caption({ children }) {
-  return <div className="lie-caption">{children}</div>;
+  // st.caption(md=True): strings get the markdown-lite treatment, JSX passes through.
+  const body = typeof children === "string" ? inline(children) : children;
+  return <div className="lie-caption">{body}</div>;
 }
 
 /**
