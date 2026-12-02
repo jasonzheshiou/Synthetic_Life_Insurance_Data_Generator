@@ -1,0 +1,17 @@
+{
+  "name": "life-experience-react-port",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "serve": "node scripts/dev-server.mjs",
+    "fixtures": "../.venv/bin/python scripts/export_react_fixtures.py",
+    "test": "node test/parity.mjs && node test/genparity.mjs"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  }
+}

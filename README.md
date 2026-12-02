@@ -7,6 +7,12 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge)](LICENSE)
 [![Status: In Development](https://img.shields.io/badge/Status-In%20Development-orange?style=for-the-badge)](#)
 
+**Open the app (React port): <https://jasonzheshiou.github.io/life-insurance-experience.html>**
+— hosted by GitHub Pages as a single self-contained file (no server, no install). It is this
+project's Streamlit dashboard rebuilt in React: presets, assumptions editor, synthetic data
+generation, A/E analysis, benchmark and rate tables, the lapse model, headless reports and store
+I/O all run in the browser. Port source and parity evidence: [react_port](./react_port/README.md).
+
 **Docs:** [AGENTS](./AGENTS.md) | [User guide](./docs/usage.md) | [Assumptions reference](./docs/assumptions-reference.md) | [Scenario verification](./docs/scenario-verification-report.md) | [Review & results](./docs/review-and-results.md) | [License](./LICENSE)
 
 ## What this project does

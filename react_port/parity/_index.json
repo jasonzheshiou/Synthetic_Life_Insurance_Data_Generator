@@ -1,0 +1,23 @@
+{
+  "generated": "2026-12-02T12:16:34.260829+00:00",
+  "presets": [
+    "baseline",
+    "covid",
+    "custom",
+    "mental_health_stress",
+    "standard_mortality"
+  ],
+  "scenarios": [
+    "auto_calibrate",
+    "baseline_20k",
+    "covid",
+    "drift_ip",
+    "mental_health_stress",
+    "no_lapse",
+    "seed_7",
+    "shock_death",
+    "standard_mortality",
+    "volatility"
+  ],
+  "sample_n_policies": 20000
+}

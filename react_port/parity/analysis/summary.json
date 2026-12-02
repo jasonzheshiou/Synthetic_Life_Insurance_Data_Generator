@@ -1,0 +1,23 @@
+{
+  "n_policies": 20000,
+  "fingerprint": "7f230ff0397341d1",
+  "benefits": {
+    "Death": {
+      "claims": 5083,
+      "overall_ae": 1.0166
+    },
+    "CI": {
+      "claims": 12075,
+      "overall_ae": 1.0063
+    },
+    "TPD": {
+      "claims": 8039,
+      "overall_ae": 1.0049
+    },
+    "IP": {
+      "claims": 14900,
+      "overall_ae": 0.9933,
+      "overall_termination_ae": 1.002
+    }
+  }
+}
