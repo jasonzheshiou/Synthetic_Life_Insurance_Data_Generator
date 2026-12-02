@@ -23,7 +23,7 @@ import {
 import { PAGE_GUIDES } from "../guides.js";
 import { summaryFrame } from "../../state.js";
 import { buildReport, buildStoreArchive } from "../../core/report.js";
-import { storeToJson, readStoreFile } from "../../core/storeIO.js";
+import { FULL_STORE_FILE, fetchFullStore, storeToJson, readStoreFile } from "../../core/storeIO.js";
 import { nrow } from "../../core/frames.js";
 
 function GuideBox({ pageKey }) {
@@ -167,7 +167,25 @@ export function Reports({ app }) {
 export function DataLoading({ app }) {
   const [path, setPath] = useState("artifacts/store");
   const [message, setMessage] = useState(null);
+  const [remote, setRemote] = useState(null);
   const views = app.views;
+
+  const loadFullStore = async () => {
+    setRemote({ kind: "info", text: `Fetching ${FULL_STORE_FILE}…` });
+    try {
+      const built = await fetchFullStore(FULL_STORE_FILE, ({ phase, received, total }) => {
+        const mb = (n) => `${(n / 1024 / 1024).toFixed(1)} MB`;
+        const detail = phase === "download" ? `downloaded ${mb(received)}${total ? ` of ${mb(total)}` : ""}` : `${phase}ing…`;
+        setRemote({ kind: "info", text: `Full store: ${detail}` });
+      });
+      app.adoptViews(built, `Loaded the full store (${nrow(built.exposure).toLocaleString("en-US")} policies)`);
+      if (built.assumptions) app.setAssumptions(structuredClone(built.assumptions));
+      setMessage({ kind: "success", text: `Loaded the full 250,000-policy store.` });
+      setRemote(null);
+    } catch (error) {
+      setRemote({ kind: "warning", text: `Full store not available here: ${error.message}` });
+    }
+  };
 
   const load = async (file) => {
     if (!file) {
@@ -193,6 +211,16 @@ export function DataLoading({ app }) {
         browser cannot read a folder, so pick the `.json` store file that Data generation exported.
       </Caption>
       {message ? <Notice kind={message.kind}>{message.text}</Notice> : null}
+      <h3>Full-size sample store</h3>
+      <Caption>
+        This page ships at ~2.5 MB by embedding a 20,000-policy sample. The complete
+        **250,000-policy** run is published next to the page as `{FULL_STORE_FILE}`
+        (**10.1 MB gzipped**) and is fetched only when you ask for it.
+      </Caption>
+      <ButtonRow>
+        <Button primary onClick={loadFullStore}>Load the full 250,000-policy store</Button>
+      </ButtonRow>
+      {remote ? <Notice kind={remote.kind}>{remote.text}</Notice> : null}
       <TextField label="Store directory" value={path} onChange={setPath} help="Name shown for the loaded dataset." />
       <input
         type="file"

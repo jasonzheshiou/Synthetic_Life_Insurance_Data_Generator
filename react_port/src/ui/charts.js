@@ -5,7 +5,9 @@
 // no plotting library: scales, ticks and paths are computed here so the whole
 // app stays one dependency-light HTML file.
 
-const PALETTE = ["#0068c9", "#fc5185", "#ffa900", "#1a9c6e", "#8a63d2", "#3f3f3f"];
+// Series colours are theme variables, so a theme switch restyles the
+// already-drawn SVG without re-rendering it.
+const PALETTE = ["var(--lie-s1)", "var(--lie-s2)", "var(--lie-s3)", "var(--lie-s4)", "var(--lie-s5)", "var(--lie-s6)"];
 
 const fmt = (value) => {
   if (value === null || value === undefined || !Number.isFinite(value)) return "";
@@ -118,11 +120,11 @@ export function LineChart({ x, series, title, xTitle, yTitle, refLine, height = 
                   .join(" ");
                 return (
                   <g key={s.name ?? seriesIndex}>
-                    <path d={path} fill="none" strokeWidth={1.8} stroke={s.color ?? PALETTE[seriesIndex % PALETTE.length]} />
+                    <path d={path} fill="none" strokeWidth={1.8} style={{ stroke: s.color ?? PALETTE[seriesIndex % PALETTE.length] }} />
                     {s.values.length <= 40
                       ? s.values.map((value, index) =>
                           Number.isFinite(value) ? (
-                            <circle key={index} cx={xs(index)} cy={ys(value)} r={2.6} fill={s.color ?? PALETTE[seriesIndex % PALETTE.length]} />
+                            <circle key={index} cx={xs(index)} cy={ys(value)} r={2.6} style={{ fill: s.color ?? PALETTE[seriesIndex % PALETTE.length] }} />
                           ) : null,
                         )
                       : null}

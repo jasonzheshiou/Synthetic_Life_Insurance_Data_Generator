@@ -17,7 +17,9 @@ Run with the project venv: ``.venv/bin/python scripts/export_react_fixtures.py``
 
 from __future__ import annotations
 
+import gzip
 import json
+import os
 import sys
 from datetime import date
 from pathlib import Path
@@ -254,6 +256,42 @@ def dump_constants() -> dict[str, Any]:
     }
 
 
+def write_full_store(sample_dir: Path, n_policies: int = 250_000) -> Path:
+    """Write `store-250k.json.gz` — the full book the page fetches on demand.
+
+    The single HTML file stays small by embedding only the 20k sample; the full
+    250,000-policy run is published next to it, gzipped, in exactly the shape
+    `react_port/src/core/storeIO.storeFromJson` reads, so *Data loading* can
+    adopt it without changing the file the page boots from.
+    """
+    assumptions = Assumptions(n_policies=n_policies)
+    result = run_pipeline(assumptions)
+    store = result.store
+    store_doc = {
+        "kind": "lie-store",
+        "version": 1,
+        "generatedIn": "python (scripts/export_react_fixtures.py)",
+        "assumptions": _assumptions(assumptions),
+        "summary": result.summary,
+        "exposure": _frame(store.exposure),
+        "claims": _benefit_keyed({b: _frame(store.claims(b)) for b in BenefitType}),
+        "benchmarks": _benefit_keyed({b: _frame(store.benchmarks[b]) for b in BenefitType}),
+        "ae": _benefit_keyed({b: _frame(result.ae[b]) for b in BenefitType}),
+        "terminationAe": _benefit_keyed(
+            {b: _frame(t) for b, t in result.termination_ae.items() if t is not None and not t.empty}
+        ),
+    }
+    raw = json.dumps(store_doc, default=_json_default, separators=(",", ":")).encode()
+    gz = gzip.compress(raw, 9)
+    out = Path(sample_dir) / "store-250k.json.gz"
+    out.write_bytes(gz)
+    print(
+        f"sample/store-250k.json.gz: {len(raw) / 1024 / 1024:.1f} MB raw -> "
+        f"{len(gz) / 1024 / 1024:.2f} MB gzipped ({len(store.exposure):,} policies)"
+    )
+    return out
+
+
 def main() -> None:
     SAMPLE.mkdir(parents=True, exist_ok=True)
     (PARITY / "analysis").mkdir(parents=True, exist_ok=True)
@@ -293,6 +331,8 @@ def main() -> None:
         json.dump(bundle, handle, default=_json_default, separators=(",", ":"))
     size = (SAMPLE / "bundle.json").stat().st_size
     print(f"sample/bundle.json: {size / 1024 / 1024:.2f} MB raw")
+
+    write_full_store(SAMPLE)
 
     # ---- 3. parity fixtures --------------------------------------------------
     # Fixed input frames -> JS analysis must reproduce Python's A/E digit-for-digit.

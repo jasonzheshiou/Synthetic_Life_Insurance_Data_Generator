@@ -60,6 +60,49 @@ export async function readStoreFile(file) {
   throw new Error("Unsupported store file — export a .json store from the app");
 }
 
+/** File published next to the page by `build.mjs` (gzipped, same-origin). */
+export const FULL_STORE_FILE = "life-experience-store-250k.json.gz";
+
+/**
+ * Fetch the full-size store that ships beside the page and rehydrate it.
+ * The page boots from the small embedded sample; this is the opt-in upgrade, so
+ * one file stays ~2.5 MB while the 250,000-policy book (~10 MB gzipped) is only
+ * transferred when somebody asks for it. `onProgress` gets bytes so far and the
+ * declared total (0 when the server omits content-length).
+ */
+export async function fetchFullStore(url = FULL_STORE_FILE, onProgress) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
+  const total = Number(response.headers.get("content-length") || 0);
+  const chunks = [];
+  let received = 0;
+  if (response.body && typeof response.body.getReader === "function") {
+    const reader = response.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      received += value.length;
+      onProgress?.({ phase: "download", received, total });
+    }
+  } else {
+    const buffer = await response.arrayBuffer();
+    chunks.push(new Uint8Array(buffer));
+    received = buffer.byteLength;
+    onProgress?.({ phase: "download", received, total });
+  }
+  onProgress?.({ phase: "inflate", received, total });
+  const gzipped = new Blob(chunks);
+  let text;
+  if (typeof DecompressionStream === "function") {
+    text = await new Response(gzipped.stream().pipeThrough(new DecompressionStream("gzip"))).text();
+  } else {
+    throw new Error("This browser cannot decompress the store (no DecompressionStream)");
+  }
+  onProgress?.({ phase: "parse", received, total });
+  return storeFromJson(text);
+}
+
 /** `load_assumptions(path)`: YAML (the repo format) or JSON. */
 export async function readAssumptionsFile(file) {
   const text = await file.text();

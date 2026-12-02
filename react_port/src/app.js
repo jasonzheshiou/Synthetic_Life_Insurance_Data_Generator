@@ -47,6 +47,9 @@ const PAGE_LINKS = [
 export function App() {
   const app = useAppState();
   const [page, setPage] = useState(() => (window.location.hash || "#/home").replace("#/", ""));
+  // Streamlit's sidebar collapses on desktop and turns into an overlay drawer on a
+  // phone; the port keeps both behaviours with one boolean.
+  const [sideOpen, setSideOpen] = useState(() => window.innerWidth > 900);
 
   useEffect(() => {
     const onHashChange = () => setPage((window.location.hash || "#/home").replace("#/", ""));
@@ -57,6 +60,7 @@ export function App() {
   const navigate = (key) => {
     window.location.hash = `#/${key}`;
     setPage(key);
+    if (window.innerWidth <= 900) setSideOpen(false);
   };
 
   if (app.loadError) {
@@ -81,8 +85,17 @@ export function App() {
   const assumptions = app.assumptions;
 
   return (
-    <div className="lie-app">
+    <>
+    <div className={`lie-app ${sideOpen ? "side-open" : "side-closed"}`}>
       <aside className="lie-rail">
+        <button
+          className="lie-side-toggle"
+          onClick={() => setSideOpen(false)}
+          title="Hide controls"
+          aria-label="Hide controls"
+        >
+          ‹
+        </button>
         <nav className="lie-nav">
           <div className="lie-nav-group">main</div>
           {PAGES.map((entry) => (
@@ -158,6 +171,9 @@ export function App() {
         </div>
       </main>
     </div>
+    <button className="lie-side-opener" onClick={() => setSideOpen(true)}>☰ controls</button>
+    <div className="lie-backdrop" onClick={() => setSideOpen(false)} />
+    </>
   );
 }
 

@@ -1,10 +1,15 @@
 # React port of the Streamlit dashboard
 
 **Live app: <https://jasonzheshiou.github.io/life-insurance-experience.html>** — one
-self-contained HTML file (2.4 MB) on GitHub Pages. No server, no install; every
+self-contained HTML file (**2.5 MB**) on GitHub Pages. No server, no install; every
 ability of the Streamlit dashboard runs in the browser: presets, the typed
 assumptions editor, synthetic data generation, A/E analysis, benchmark tables,
 rate tables, the lapse model, headless reports and store I/O.
+
+The page boots from a 20,000-policy sample so it stays small; the full
+**250,000-policy** book is published beside it as
+`life-experience-store-250k.json.gz` (**10.11 MB gzipped**) and is transferred only
+when *Data loading → Load the full 250,000-policy store* is clicked.
 
 The Python engine in `../src/experience` stays the reference implementation. This
 directory is a port of the **presentation + engine**, not a wrapper: the pipeline
@@ -24,6 +29,8 @@ is re-implemented in `src/core/` and checked against stored Python output.
 | `test/parity.mjs` | analysis parity vs stored Python frames |
 | `test/genparity.mjs` | generation parity (statistical) + in-browser analysis |
 | `test/yaml.mjs` | YAML round-trip against `../presets/*.yaml` |
+| `sample/store-250k.json.gz` | the full 250,000-policy store, fetched on demand |
+| `test/fullstore.mjs` | fetch + inflate + rehydrate that store over real HTTP |
 | `ref/` | screenshots of the Streamlit app used for visual comparison |
 | `CONTRACT.md` | numeric tolerances and the fixed pipeline order |
 
@@ -36,12 +43,25 @@ PYTHONPATH=src ../.venv/bin/python scripts/export_react_fixtures.py  # fixtures
 node test/parity.mjs     # 25/25 checks, worst delta 0.0e+0 on every Python frame
 node test/genparity.mjs  # 251 checks, z ≤ 5 two-sample tests on generated data
 node test/yaml.mjs       # all four presets parse byte-for-byte into the same object
+node test/fullstore.mjs  # the on-demand 250k store: 2.37 MB page + 10.11 MB gz
 npm run build            # → dist/life-experience.html (+ dist/index.html)
 PORT=8512 npm run serve  # binds 0.0.0.0, so it is reachable over the tailnet
 ```
 
-Deploying is a copy: `dist/life-experience.html` → the Pages repo
-(`jasonzheshiou.github.io`) as `life-insurance-experience.html`.
+Deploying is two copies into the Pages repo (`jasonzheshiou.github.io`):
+`dist/life-experience.html` → `life-insurance-experience.html` and
+`dist/life-experience-store-250k.json.gz` → kept under its own name, because the
+page fetches that relative path.
+
+## Look and theme
+
+The skin follows the Experience Investigation port (`work/streamlit_app`): warm-black
+paper, amber accent, **Spectral** prose with **JetBrains Mono** labels and numbers,
+chevron expanders, sticky table headers, and a control rail that collapses on desktop
+and becomes an overlay drawer on a phone. Dark is the default; `?theme=light` (or
+`localStorage.lie-theme=light`) switches the palette, as does a host page setting
+`data-theme="light"` on `<html>`. Chart series colours are CSS variables, so a theme
+switch restyles already-drawn SVGs without re-rendering.
 
 ## Evidence
 
@@ -62,6 +82,11 @@ Deploying is a copy: `dist/life-experience.html` → the Pages repo
   `summary.json`); charts are redrawn on canvas in the same matplotlib style.
 * **Visual parity** was checked screen-by-screen against `ref/*.png`
   (all 12 pages, same 1440-wide viewport).
+* **The full book arrives on demand.** Over loopback the 10.11 MB store downloads,
+  inflates and rehydrates in **649 ms**, adopting **250,000 policies** with A/E
+  1.004 / 1.0143 / 1.0063 / 1.0023 (Death/CI/TPD/IP) and 5,020 Death claims.
+* Under the re-skinned UI all **12 routes render with 0 console errors**, and the
+  sidebar collapse, phone drawer and backdrop were driven and screenshotted.
 
 ## Known deviations
 

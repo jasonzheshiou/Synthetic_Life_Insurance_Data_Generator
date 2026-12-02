@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./app.js";
 
 const container = document.getElementById("lie-root");
+container.classList.add("lie-root");
 createRoot(container).render(
   <StrictMode>
     <App />

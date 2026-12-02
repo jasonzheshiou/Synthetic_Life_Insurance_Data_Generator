@@ -3,7 +3,7 @@
 // any static host (GitHub Pages). React is bundled in; the only external request
 // is Google Fonts.
 import { build } from "esbuild";
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, copyFileSync, statSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -50,3 +50,16 @@ const out = path.join(here, "dist/life-experience.html");
 writeFileSync(out, html);
 writeFileSync(path.join(here, "dist/index.html"), html);
 console.log(`wrote ${out} (${(html.length / 1024 / 1024).toFixed(2)} MB)`);
+
+// The full-size store ships NEXT to the page, not inside it: the single file stays
+// small and *Data loading* fetches this on demand. GitHub Pages serves it as-is and
+// the browser gunzips it with DecompressionStream.
+const storeSrc = path.join(here, "sample/store-250k.json.gz");
+const storeOut = path.join(here, "dist/life-experience-store-250k.json.gz");
+if (existsSync(storeSrc)) {
+  copyFileSync(storeSrc, storeOut);
+  copyFileSync(storeSrc, path.join(here, "dist/index-store-250k.json.gz"));
+  console.log(`store alongside: ${(statSync(storeOut).size / 1024 / 1024).toFixed(2)} MB gzipped`);
+} else {
+  console.log("store alongside: none (set LIE_SKIP_FULL_STORE=1 during export)");
+}
