@@ -38,6 +38,7 @@ function BenefitPicker({ label = "Benefit", value, onChange }) {
 const yearOf = (iso) => String(iso).slice(0, 4);
 const counts = (column) => countsSeries(column);
 
+
 // ------------------------------------------------------------------- home
 
 export function Home({ app, navigate, pageLinks }) {
@@ -96,7 +97,7 @@ export function Home({ app, navigate, pageLinks }) {
           {app.pythonRoundtrip ? (
             <Notice kind={app.pythonRoundtrip.pass ? "success" : "warning"}>
               Embedded Python sample reproduced in-browser: worst overall-A/E delta{" "}
-              **{app.pythonRoundtrip.maxDelta.toExponential(2)}**.
+              <strong>{app.pythonRoundtrip.text}</strong>.
             </Notice>
           ) : null}
         </>

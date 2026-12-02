@@ -72,7 +72,10 @@ export function Guide({ purpose, steps }) {
 }
 
 export function Notice({ kind = "info", children }) {
-  return <div className={`lie-notice ${kind}`}>{inline(children)}</div>;
+  // Strings keep the markdown-lite treatment (`**bold**`, `code`); real JSX
+  // children are rendered as authored.
+  const body = typeof children === "string" ? inline(children) : children;
+  return <div className={`lie-notice ${kind}`}>{body}</div>;
 }
 
 export function Metric({ label, value, delta, direction }) {

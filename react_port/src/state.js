@@ -152,7 +152,13 @@ function verifyAgainstPython(run, built) {
         maxDelta = Math.max(maxDelta, Math.abs(expected - actual));
       }
     }
-    return { maxDelta, pass: maxDelta < 5e-4 };
+    // Pre-formatted here so the badge never re-formats a value in the view.
+    let text = "0.00e+0";
+    if (maxDelta > 0) {
+      const exponent = Math.floor(Math.log10(maxDelta));
+      text = `${(maxDelta / 10 ** exponent).toFixed(2)}e${exponent >= 0 ? "+" : "-"}${Math.abs(exponent)}`;
+    }
+    return { maxDelta, text, pass: maxDelta < 5e-4 };
   } catch {
     return null;
   }
