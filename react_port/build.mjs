@@ -30,9 +30,15 @@ const css = readFileSync(path.join(here, "src/styles.css"), "utf8");
 let dataB64 = "";
 const dataPath = path.join(here, "sample/bundle.json");
 if (existsSync(dataPath)) {
-  const gz = gzipSync(readFileSync(dataPath), { level: 9 });
+  // Ship config only. The bundle on disk also holds Python's 20k `run` (the
+  // parity fixtures' anchor); the page does NOT need it — the app generates its
+  // own seed-42 sample on open and proves it is reproducible. Exact Python
+  // numbers remain available on demand as store-250k.json.gz (Data loading).
+  const bundle = JSON.parse(readFileSync(dataPath, "utf8"));
+  delete bundle.run;
+  const gz = gzipSync(JSON.stringify(bundle), { level: 9 });
   dataB64 = gz.toString("base64");
-  console.log(`sample/bundle.json: ${(gz.length / 1024).toFixed(0)} KiB gzipped`);
+  console.log(`embedded config bundle: ${(gz.length / 1024).toFixed(0)} KiB gzipped (dataset not embedded)`);
 } else {
   console.log("sample/bundle.json: MISSING — run scripts/export_react_fixtures.py");
 }

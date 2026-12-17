@@ -94,10 +94,18 @@ export function Home({ app, navigate, pageLinks }) {
           />
           <h3>Run summary</h3>
           <DataTable frame={summaryFrame(views.summary)} paginate={false} />
-          {app.pythonRoundtrip ? (
-            <Notice kind={app.pythonRoundtrip.pass ? "success" : "warning"}>
-              Embedded Python sample reproduced in-browser: worst overall-A/E delta{" "}
-              <strong>{app.pythonRoundtrip.text}</strong>.
+          {app.selfCheck ? (
+            <Notice kind={app.selfCheck.pass ? "success" : "warning"}>
+              {app.selfCheck.pass ? (
+                <>
+                  Sample built in-browser from seed <strong>{app.selfCheck.seed}</strong> — a second
+                  full generation reproduced it identically: <strong>{app.selfCheck.detail}</strong>.
+                  Bit-exact parity with Python stays proven by <code>test/parity.mjs</code> (25/25, worst
+                  delta 0.0) and by the on-demand store on <em>Data loading</em>.
+                </>
+              ) : (
+                <>Seed replay mismatch: {app.selfCheck.mismatch}</>
+              )}
             </Notice>
           ) : null}
         </>

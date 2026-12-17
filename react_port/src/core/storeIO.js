@@ -65,7 +65,7 @@ export const FULL_STORE_FILE = "life-experience-store-250k.json.gz";
 
 /**
  * Fetch the full-size store that ships beside the page and rehydrate it.
- * The page boots from the small embedded sample; this is the opt-in upgrade, so
+ * The page boots from its own generated sample; this is the opt-in upgrade, so
  * one file stays ~2.5 MB while the 250,000-policy book (~10 MB gzipped) is only
  * transferred when somebody asks for it. `onProgress` gets bytes so far and the
  * declared total (0 when the server omits content-length).

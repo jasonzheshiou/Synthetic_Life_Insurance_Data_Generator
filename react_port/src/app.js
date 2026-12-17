@@ -67,7 +67,7 @@ export function App() {
     return (
       <div className="lie-main">
         <h1>Life Insurance Experience</h1>
-        <Notice kind="error">Could not load the embedded dataset: {app.loadError}</Notice>
+        <Notice kind="error">Could not prepare the sample dataset: {app.loadError}</Notice>
       </div>
     );
   }
@@ -75,7 +75,7 @@ export function App() {
     return (
       <div className="lie-main">
         <h1>Life Insurance Experience</h1>
-        <Progress done={0.1} label="Inflating the embedded dataset…" />
+        <Progress done={0.1} label="Building the seed-42 sample…" />
       </div>
     );
   }

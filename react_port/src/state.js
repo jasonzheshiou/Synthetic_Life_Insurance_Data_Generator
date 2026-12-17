@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { configureRuntime } from "./core/constants.js";
 import { loadBundle } from "./core/data.js";
 import { generateDataset } from "./core/simulation.js";
+import { nrow } from "./core/frames.js";
 import { buildViews } from "./core/views.js";
 
 const BENEFITS = ["Death", "CI", "TPD", "IP"];
@@ -24,35 +25,49 @@ export function useAppState() {
   const [viewsSource, setViewsSource] = useState(null);
   const [presetName, setPresetName] = useState("(keep current)");
   const [status, setStatus] = useState({ busy: false, phase: "", done: 0, message: "", kind: "info" });
-  const [pythonRoundtrip, setPythonRoundtrip] = useState(null);
+  const [selfCheck, setSelfCheck] = useState(null);
   const generating = useRef(false);
 
-  // Start-up: inflate the embedded bundle (Python's defaults, presets, constants
-  // and one real generated dataset) and show that dataset immediately.
+  // Start-up: inflate the config bundle (Python's defaults, presets, constants),
+  // then BUILD the sample dataset right here with the same deterministic pipeline
+  // the Generate buttons use. It does not need to be Python's exact rows — the
+  // shocks, drifts and trends come from the very preset machinery under test —
+  // it only needs to be reproducible, which is what `seed` is for. Bit-exact
+  // parity stays proven offline (test/parity.mjs) and on demand (Data loading).
   useEffect(() => {
     let cancelled = false;
-    loadBundle()
-      .then((loaded) => {
+    (async () => {
+      try {
+        const loaded = await loadBundle();
         if (cancelled) return;
         configureRuntime(loaded);
         setBundle(loaded);
-        setAssumptions(structuredClone(loaded.defaults));
-        if (loaded.run?.exposure) {
-          const built = buildViews({
-            assumptions: loaded.run.assumptions ?? loaded.defaults,
-            exposure: loaded.run.exposure,
-            claims: loaded.run.claims,
-            benchmarks: loaded.run.benchmarks,
-            ae: loaded.run.ae,
-            terminationAe: loaded.run.terminationAe,
-            summary: loaded.run.summary,
-          });
-          setViews(built);
-          setViewsSource("Embedded Python sample run (seed 42)");
-          setPythonRoundtrip(verifyAgainstPython(loaded.run, built));
+        const boot = structuredClone(loaded.defaults);
+        setAssumptions(boot);
+        // The working config stays at Python's defaults (250k); the boot sample
+        // is a quick-run equivalent, exactly what the sidebar's Generate would
+        // produce with `Quick run` ticked.
+        const sample = { ...boot, n_policies: Math.min(Number(boot.n_policies) || 20_000, 20_000) };
+        generating.current = true;
+        setStatus({ busy: true, phase: "Building the seed sample", done: 0.3, message: "", kind: "info" });
+        const first = await runPipelineOnce(sample);
+        if (cancelled) return;
+        setViews(first);
+        setViewsSource(`Self-generated sample (seed ${sample.seed}, ${Number(sample.n_policies).toLocaleString("en-US")} policies)`);
+        setStatus({ busy: false, phase: "", done: 1, message: "", kind: "info" });
+        // Reproducibility proof: rebuild the same seed and compare books.
+        const again = await runPipelineOnce(sample);
+        if (cancelled) return;
+        setSelfCheck(verifySeedReplay(sample, first, again));
+      } catch (error) {
+        if (!cancelled) {
+          setLoadError(String(error?.message ?? error));
+          setStatus({ busy: false, phase: "", done: 0, message: "", kind: "info" });
         }
-      })
-      .catch((error) => setLoadError(String(error?.message ?? error)));
+      } finally {
+        generating.current = false;
+      }
+    })();
     return () => {
       cancelled = true;
     };
@@ -132,33 +147,38 @@ export function useAppState() {
     generate,
     clearDataset,
     adoptViews,
-    pythonRoundtrip,
+    selfCheck,
     benefits: BENEFITS,
   };
 }
 
+/** One full deterministic pass: simulate the book, then analyse it. */
+async function runPipelineOnce(target) {
+  const { exposure, claims } = await generateDataset(target, {});
+  return buildViews({ assumptions: target, exposure, claims, computeAnalysis: true });
+}
+
 /**
- * The embedded run block is Python's own output; when the JS analysis reproduces
- * its overall A/E exactly, the port is proven live in the browser. Returns a
- * small `{maxDelta, pass}` report for the home page badge.
+ * Same seed ⇒ identical book. Regenerates and digests row counts plus overall
+ * A/E to 6 dp; the home badge reports the outcome so reproducibility is checked
+ * live, not just asserted in tests.
  */
-function verifyAgainstPython(run, built) {
+function verifySeedReplay(boot, first, again) {
   try {
-    let maxDelta = 0;
-    for (const benefit of BENEFITS) {
-      const expected = run.summary?.benefits?.[benefit]?.overall_ae;
-      const actual = built.summary?.benefits?.[benefit]?.overall_ae;
-      if (typeof expected === "number" && typeof actual === "number") {
-        maxDelta = Math.max(maxDelta, Math.abs(expected - actual));
-      }
-    }
-    // Pre-formatted here so the badge never re-formats a value in the view.
-    let text = "0.00e+0";
-    if (maxDelta > 0) {
-      const exponent = Math.floor(Math.log10(maxDelta));
-      text = `${(maxDelta / 10 ** exponent).toFixed(2)}e${exponent >= 0 ? "+" : "-"}${Math.abs(exponent)}`;
-    }
-    return { maxDelta, text, pass: maxDelta < 5e-4 };
+    const digest = (views) =>
+      [
+        nrow(views.exposure),
+        ...BENEFITS.map((b) => nrow(views.claims?.[b])),
+        ...BENEFITS.map((b) => (views.summary?.benefits?.[b]?.overall_ae ?? 0).toFixed(6)),
+      ].join("|");
+    const claimsTotal = BENEFITS.reduce((sum, b) => sum + nrow(first.claims?.[b]), 0);
+    const detail = `${Number(boot.n_policies).toLocaleString("en-US")} policies · ${claimsTotal.toLocaleString("en-US")} claims · A/E identical to 6 dp`;
+    return {
+      pass: digest(first) === digest(again),
+      seed: boot.seed,
+      detail,
+      mismatch: digest(first) === digest(again) ? null : `${digest(first)} vs ${digest(again)}`,
+    };
   } catch {
     return null;
   }

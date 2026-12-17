@@ -1,7 +1,7 @@
 // fullstore.mjs — the page stays small and the full book arrives on demand.
 //
 // Checks three things end to end over real HTTP with the real loader:
-//   1. dist/life-experience.html is still a ~2.5 MB single file (no embedded 250k),
+//   1. dist/life-experience.html stays tiny (no dataset embedded at all),
 //   2. the gzipped store beside it decompresses and rehydrates through
 //      `fetchFullStore` (fetch + DecompressionStream + storeFromJson),
 //   3. the adopted dataset is the real 250,000-policy run with A/E near 1.

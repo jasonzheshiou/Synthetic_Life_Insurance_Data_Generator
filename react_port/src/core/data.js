@@ -14,7 +14,7 @@ async function inflate(bytes) {
   throw new Error("This browser has no DecompressionStream; use a recent Chromium/Firefox.");
 }
 
-/** Resolve the fixture bundle: { defaults, presets, presetNotes, presetOrder, run }. */
+/** Resolve the fixture bundle: { defaults, presets, presetNotes, presetOrder } (build.mjs strips `run`). */
 export async function loadBundle() {
   if (cached) return cached;
   const packed = typeof window !== "undefined" ? window.__LIE_DATA__ : null;

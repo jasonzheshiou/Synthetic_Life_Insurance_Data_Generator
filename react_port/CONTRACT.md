@@ -105,10 +105,14 @@ zipFiles(files)                 // -> Uint8Array (store/deflate ZIP, CRC-32)
 reportFiles(ae, store, summary)  // headless report artifacts: per-benefit A/E CSV, summary.json, chart SVG/PNG
 ```
 
-## Embedded sample
+## Boot sample (self-generated)
 
-`sample/bundle.json` (gzip + base64 in the single-file build) carries
-`defaults`, `presets`, `presetNotes`, `presetOrder` and one real `run`.
+`sample/bundle.json` carries `defaults`, `presets`, `presetNotes`, `presetOrder`
+and one real Python `run`. **The shipped page embeds the config only** — `build.mjs`
+strips `run` — and boots by generating its own 20,000-policy seed-42 sample in-browser;
+reproducibility (same seed ⇒ same rows, same A/E to 6 dp) is what the badge asserts.
+Python's exact numbers stay available two ways: `test/parity.mjs` against the fixtures
+on disk, and the on-demand `store-250k.json.gz` fetch on the Data loading page.
 
 ```js
 core/data.js: loadBundle()  // browser: window.__LIE_DATA__ -> DecompressionStream('gzip'); node: read+gunzip file

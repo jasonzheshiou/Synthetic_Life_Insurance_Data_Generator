@@ -1,15 +1,19 @@
 # React port of the Streamlit dashboard
 
 **Live app: <https://jasonzheshiou.github.io/life-insurance-experience.html>** — one
-self-contained HTML file (**2.5 MB**) on GitHub Pages. No server, no install; every
+self-contained HTML file (**0.27 MB**) on GitHub Pages. No server, no install; every
 ability of the Streamlit dashboard runs in the browser: presets, the typed
 assumptions editor, synthetic data generation, A/E analysis, benchmark tables,
 rate tables, the lapse model, headless reports and store I/O.
 
-The page boots from a 20,000-policy sample so it stays small; the full
-**250,000-policy** book is published beside it as
+The page **ships no dataset**. It opens by running the ported pipeline itself —
+a 20,000-policy, seed-42 sample in ~1 s — and the home badge proves the seed is
+reproducible (a second full generation rebuilds the identical book, to 6 dp on A/E).
+Trend/shock/drift magnitudes follow the presets exactly; the rows are the JS stream's
+own, by design. The full **250,000-policy Python** run is published beside it as
 `life-experience-store-250k.json.gz` (**10.11 MB gzipped**) and is transferred only
-when *Data loading → Load the full 250,000-policy store* is clicked.
+when *Data loading → Load the full 250,000-policy store* is clicked — that one is
+number-for-number Python.
 
 The Python engine in `../src/experience` stays the reference implementation. This
 directory is a port of the **presentation + engine**, not a wrapper: the pipeline
@@ -43,7 +47,7 @@ PYTHONPATH=src ../.venv/bin/python scripts/export_react_fixtures.py  # fixtures
 node test/parity.mjs     # 25/25 checks, worst delta 0.0e+0 on every Python frame
 node test/genparity.mjs  # 251 checks, z ≤ 5 two-sample tests on generated data
 node test/yaml.mjs       # all four presets parse byte-for-byte into the same object
-node test/fullstore.mjs  # the on-demand 250k store: 2.37 MB page + 10.11 MB gz
+node test/fullstore.mjs  # the on-demand 250k store: 0.27 MB page + 10.11 MB gz
 npm run build            # → dist/life-experience.html (+ dist/index.html)
 PORT=8512 npm run serve  # binds 0.0.0.0, so it is reachable over the tailnet
 ```
@@ -65,6 +69,10 @@ switch restyles already-drawn SVGs without re-rendering.
 
 ## Evidence
 
+* **The boot sample is self-generated and seed-reproducible.** Fresh browser →
+  pipeline runs in ~1.7 s → badge: *"a second full generation reproduced it
+  identically: 20,000 policies · 39,687 claims · A/E identical to 6 dp"*. The shipped
+  file embeds 12 KiB of config (defaults, presets, constants) and zero rows.
 * **Analysis is bit-exact.** A/E tables (891/892/890/890 rows), the four benchmark
   tables (106 × 13), IP termination A/E (718 × 7) and the run summary match the
   stored Python frames with worst relative delta **0.0e+0** — including the

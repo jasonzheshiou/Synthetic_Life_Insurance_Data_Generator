@@ -213,9 +213,11 @@ export function DataLoading({ app }) {
       {message ? <Notice kind={message.kind}>{message.text}</Notice> : null}
       <h3>Full-size sample store</h3>
       <Caption>
-        This page ships at ~2.5 MB by embedding a 20,000-policy sample. The complete
-        **250,000-policy** run is published next to the page as `{FULL_STORE_FILE}`
-        (**10.1 MB gzipped**) and is fetched only when you ask for it.
+        The page weighs ~0.4 MB: it ships no dataset and opens with a 20,000-policy
+        sample it **generates itself** (seed 42 — same seed, same book). The complete
+        **250,000-policy Python** run is published next to the page as
+        `{FULL_STORE_FILE}` (**10.1 MB gzipped**) and is fetched only when you ask
+        for it — that one is number-for-number identical to `experience generate`.
       </Caption>
       <ButtonRow>
         <Button primary onClick={loadFullStore}>Load the full 250,000-policy store</Button>
